@@ -631,6 +631,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="theme.js"></script>
 <script>
 function boot(R,M){
 
@@ -964,6 +965,16 @@ $("#csend").onclick=function(){
   if(!cart.length)return;
   if(!WA_NUMBER){toast("Restaurant का WhatsApp नंबर अभी नहीं जुड़ा है");return}
   var tb=$("#ctable").value,b=bill(),dl=otype==="Delivery";
+  if(otype==="Dine-in"&&S.geo&&S.lat&&S.lng&&Date.now()-INSIDE>6e5){
+    if(!navigator.geolocation){toast("लोकेशन ज़रूरी है, काउंटर पर ऑर्डर दें");return}
+    toast("लोकेशन जाँच रहे हैं…");
+    navigator.geolocation.getCurrentPosition(function(p){
+      var keep=LOC;LOC={lat:p.coords.latitude,lng:p.coords.longitude};var m=km()*1000;LOC=keep;
+      if(m<=(+S.georadius||100)+Math.min(p.coords.accuracy||0,100)){INSIDE=Date.now();toast("✅ हो गया, ऑर्डर बटन दोबारा दबाएँ")}
+      else toast("टेबल ऑर्डर सिर्फ़ रेस्टोरेंट के अंदर से होगा")
+    },function(){toast("लोकेशन Allow करें या काउंटर पर ऑर्डर दें")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    return}
+  if(dl&&+DL.km>0&&S.lat&&S.lng&&!LOC){toast("पहले 📍 लोकेशन बटन दबाएँ");return}
   if(otype==="Dine-in"&&TABLES&&!tb){toast("Pehle apna table number chunein");return}
   var nm=$("#cname").value.trim(),ph=(dl?$("#dphone").value:$("#cphone").value).trim(),nt=$("#cnote").value.trim(),ad=dl?$("#caddr").value.trim():"";
   if(dl){
@@ -1013,12 +1024,15 @@ refreshBadges();
 function addToCart(id,n){addLine(id,n,defOpts(DISHES[id]),[])}
 
 /* ---------- delivery, UPI QR, shop details ---------- */
-var DL=S.delivery||{}, LOC=null;
+var DL=S.delivery||{}, LOC=null, INSIDE=0;
 function km(){if(!LOC||!S.lat||!S.lng)return null;var r=Math.PI/180,a=Math.pow(Math.sin((LOC.lat-S.lat)*r/2),2)+Math.cos(S.lat*r)*Math.cos(LOC.lat*r)*Math.pow(Math.sin((LOC.lng-S.lng)*r/2),2);return 12742*Math.asin(Math.sqrt(a))}
 function far(){var k=km();return k!==null&&+DL.km>0&&k>+DL.km}
 function drawQR(t){var el=$("#upiqr");el.innerHTML="";if(window.QRCode)new QRCode(el,{text:t,width:190,height:190})}
 if(!DL.on)$("#dlvbtn").classList.add("hide");
 $("#dlvinfo").textContent="🛵 "+[DL.km?DL.km+" km तक":"",DL.fee?"charge ₹"+DL.fee:"free delivery",DL.min?"कम से कम ₹"+DL.min:""].filter(Boolean).join(" • ");
+if(new URLSearchParams(location.search).get("m")==="home"){setTimeout(function(){
+  var d=document.querySelector('#otype button[data-t="Dine-in"]'),n=document.querySelector('#otype button[data-t="'+(DL.on?"Delivery":"Takeaway")+'"]');
+  if(n){n.click();if(d)d.style.display="none"}},0)}
 $("#locbtn").onclick=function(){var b=this;if(!navigator.geolocation){toast("लोकेशन नहीं मिल रही");return}b.textContent="लोकेशन ले रहे हैं…";
   navigator.geolocation.getCurrentPosition(function(p){LOC={lat:p.coords.latitude,lng:p.coords.longitude};var k=km();b.textContent="✅ लोकेशन जुड़ गई"+(k!==null?" ("+k.toFixed(1)+" km)":"")},function(){b.textContent="📍 लोकेशन नहीं मिली, पता पूरा लिखें"},{enableHighAccuracy:true,timeout:10000})};
 var opt='<option value="">Select your table</option>';for(var t=1;t<=TABLES;t++)opt+='<option value="'+t+'">Table '+t+'</option>';$("#ctable").innerHTML=opt;
@@ -1142,7 +1156,7 @@ function sendKitchen(o){try{o.status="new";o.ts=firebase.firestore.FieldValue.se
     var R=clean(r[0].data()),M=clean(r[1].data());
     if(R.active===false)return say("यह मेन्यू अभी बंद है।");
     if(!M.items||!M.items.length)return say("मेन्यू जल्द आ रहा है।");
-    boot(R,M);document.getElementById("loader").remove();
+    var Q=new URLSearchParams(location.search);boot(R,M);applyTheme(Q.get("d")||R.design,Q.has("c")?Q.get("c"):R.color);document.getElementById("loader").remove();
   }).catch(function(e){console.error(e);say("मेन्यू नहीं खुल पाया। पेज दोबारा खोलें।")});
 })();
 </script>
