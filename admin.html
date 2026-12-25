@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>मेन्यू डैशबोर्ड</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Roboto,sans-serif;background:#f5f2ee;color:#221a14;line-height:1.45;padding-bottom:90px}
+.w{max-width:760px;margin:0 auto;padding:14px}
+header{background:#211812;color:#f6d58f;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.box{background:#fff;border:1px solid #e3dbd2;border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin-bottom:8px}
+label{display:block;font-size:13px;color:#6d5d50;margin-top:10px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfc4b8;border-radius:10px;font:inherit;background:#fff;color:inherit}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:6px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;background:#e8b04a;color:#2a1a05;cursor:pointer;text-decoration:none;display:inline-block}
+button.g{background:#eee7df}button.r{background:#f8d7d2;color:#8a1f10}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.f{flex:1;min-width:130px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{white-space:nowrap;background:#eee7df}.tabs button.on{background:#211812;color:#f6d58f}
+.it{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #eee7df}
+.it img,.ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#eee7df;display:flex;align-items:center;justify-content:center;font-size:26px;flex:0 0 auto}
+.it .n{flex:1;min-width:0}.it small{display:block;color:#6d5d50}
+.it input.pr{width:84px;padding:8px}
+.hide{display:none!important}
+#save{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3dbd2;padding:12px;text-align:center}
+#save button{width:100%;max-width:730px;padding:14px;font-size:17px}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#211812;color:#f6d58f;padding:10px 16px;border-radius:99px;font-weight:700;z-index:9;max-width:92%}
+#qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.qc{text-align:center;border:1px dashed #999;border-radius:12px;padding:12px;background:#fff;break-inside:avoid}
+.qc img,.qc canvas{margin:8px auto;max-width:100%}
+@media print{body{background:#fff;padding:0}header,.tabs,#save,.noprint,#toast{display:none!important}.box{border:0}}
+</style>
+</head>
+<body>
+<header><b id="title">🍽️ मेन्यू डैशबोर्ड</b><button id="out" class="g hide">Logout</button></header>
+<div id="toast" class="hide"></div>
+<div class="w" id="app">खुल रहा है…</div>
+<div id="save" class="hide"><button id="savebtn">💾 सेव करें</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="template.js"></script>
+<script>
+var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var tt;function toast(t){var e=$("#toast");e.textContent=t;e.classList.remove("hide");clearTimeout(tt);tt=setTimeout(function(){e.classList.add("hide")},3500)}
+function fail(e){toast("गड़बड़: "+(e&&e.message||e))}
+var db,auth,isAdmin=false,slug=null,R=null,M=null,photos={},newPh={},dirty=false,tab="shop",unsub=null,orders=[];
+function doc(){return db.collection("restaurants").doc(slug)}
+function month(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)}
+function setDirty(v){dirty=v;$("#save").classList.toggle("hide",!(slug&&(tab==="shop"||tab==="menu")));$("#savebtn").textContent=v?"💾 सेव करें (बदलाव बाकी)":"💾 सेव करें"}
+window.onbeforeunload=function(){if(dirty)return true};
+function leave(){return !dirty||confirm("बदलाव सेव नहीं हुए। छोड़ दें?")}
+
+if(typeof FIREBASE_CONFIG==="undefined"||FIREBASE_CONFIG.apiKey.indexOf("PASTE")===0||typeof firebase==="undefined"){
+  $("#app").textContent="पहले firebase-config.js भरें (सेटअप गाइड देखें), फिर पेज दोबारा खोलें।";
+}else{
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();
+  auth.onAuthStateChanged(function(u){
+    stopOrders();slug=null;setDirty(false);$("#out").classList.toggle("hide",!u);
+    if(!u)return loginView();
+    db.collection("admins").doc(u.uid).get().then(function(s){
+      isAdmin=s.exists;
+      if(isAdmin)return listView();
+      return db.collection("access").where("uid","==",u.uid).get().then(function(q){
+        if(q.empty){$("#app").innerHTML='<div class="box">इस लॉगिन से कोई रेस्टोरेंट नहीं जुड़ा है।<label>आपका UID</label><input readonly value="'+esc(u.uid)+'"></div>';return}
+        open(q.docs[0].id);
+      });
+    }).catch(fail);
+  });
+}
+$("#out").onclick=function(){if(leave()){dirty=false;auth.signOut()}};
+
+function loginView(){
+  $("#app").innerHTML='<form class="box" id="lf"><h2>Login</h2><label>Email</label><input id="em" type="email" required><label>Password</label><input id="pw" type="password" required><div style="margin-top:14px"><button>अंदर जाएँ</button></div></form>';
+  $("#lf").onsubmit=function(e){e.preventDefault();auth.signInWithEmailAndPassword($("#em").value.trim(),$("#pw").value).catch(function(){toast("Email या password गलत है")})};
+}
+
+/* ---------- मास्टर लिस्ट ---------- */
+function listView(){
+  stopOrders();slug=null;setDirty(false);$("#title").textContent="🍽️ मेरे क्लाइंट";
+  Promise.all([db.collection("restaurants").get(),db.collection("billing").get()]).then(function(r){
+    var bill={};r[1].forEach(function(d){bill[d.id]=d.data()});
+    var h="";r[0].forEach(function(d){var x=d.data(),b=bill[d.id]||{},used=(b.used||{})[month()]||0,free=b.free==null?2:b.free;
+      h+='<div class="it"><div class="n"><b>'+esc(x.name)+'</b><small>'+(x.active===false?"⛔ बंद":"✅ चालू")+" • इस महीने बदलाव "+used+"/"+free+(used>free?" • "+(used-free)+" पेड":"")+'</small></div><button data-o="'+esc(d.id)+'">खोलें</button></div>'});
+    $("#app").innerHTML='<div class="box"><h2>क्लाइंट ('+r[0].size+')</h2>'+(h||"<p>अभी कोई क्लाइंट नहीं है।</p>")+'</div>'+
+    '<form class="box" id="nf"><h2>➕ नया रेस्टोरेंट</h2><label>नाम</label><input id="nn" required><label>लिंक का नाम (सिर्फ़ english, जैसे anshuman). बाद में नहीं बदलेगा</label><input id="ns" required pattern="[a-z0-9\\-]{3,40}" autocapitalize="none"><label>शुरुआती मेन्यू</label><select id="nt"><option value="a">Anshuman Restaurant (पुराना पूरा सेटअप)</option><option value="t">तैयार मेन्यू (डिश और फ़ोटो के साथ)</option><option value="e">खाली</option></select><div style="margin-top:14px"><button id="nb">बनाएँ</button></div></form>';
+    $$("[data-o]").forEach(function(b){b.onclick=function(){open(b.dataset.o)}});
+    $("#nf").onsubmit=function(e){e.preventDefault();create($("#nn").value.trim(),$("#ns").value.trim(),$("#nt").value)};
+  }).catch(fail);
+}
+function create(name,s,kind){
+  var useT=kind!=="e";
+  var ref=db.collection("restaurants").doc(s);$("#nb").disabled=true;
+  ref.get().then(function(x){
+    if(x.exists)throw new Error("यह लिंक नाम पहले से है");
+    var T=window.TEMPLATE, items=useT?T.items.map(function(i){return Object.assign({},i)}):[];
+    var shop={name:name,active:false,tagline:"",city:"",address:"",phone:"",whatsapp:"",hours:"",upi:"",upiName:"",maps:"",instagram:"",facebook:"",tables:10,lat:0,lng:0,banner:"",logo:"",
+      offer:{dish:"",min:0,pct:0},rw:{insta:0,google:0,cap:0,min:300},delivery:{on:false,km:3,fee:0,min:0}};
+    if(kind==="a")Object.assign(shop,{tagline:"Every craving, one table.",city:"Multi-Cuisine • Madhubani",address:"Near R.K. College, Madhubani, Bihar",hours:"8:00 AM – 12:00 AM",phone:"+917050091848",whatsapp:"917050091848",upi:"anshumanjha1848@naviaxis",upiName:"Anshuman Jha",maps:"https://maps.app.goo.gl/8oSZNpGuoUNCBs6H9",instagram:"https://www.instagram.com/jha_ji_anshuman/",facebook:"https://www.facebook.com/share/1CRcCL7BSV/",
+      offer:{dish:"Mutton Handi",min:300,pct:15},rw:{insta:3,google:0,cap:8,min:300},delivery:{on:true,km:3,fee:0,min:0}});
+    return ref.set(shop).then(function(){return ref.collection("menu").doc("data").set({cats:T.cats,items:items})}).then(function(){
+      toast("फ़ोटो चढ़ रही हैं…");
+      return Promise.all(useT?Object.keys(T.photos).map(function(k){return ref.collection("photos").doc(k).set({d:T.photos[k]})}):[]);
+    }).then(function(){return ref.update({active:true})}).then(function(){toast("बन गया! अब दुकान की जानकारी भरें");open(s)});
+  }).catch(function(e){$("#nb").disabled=false;fail(e)});
+}
+
+/* ---------- एक रेस्टोरेंट ---------- */
+function open(s){
+  slug=s;tab="shop";newPh={};photos={};dirty=false;$("#app").textContent="खुल रहा है…";
+  Promise.all([doc().get(),doc().collection("menu").doc("data").get(),doc().collection("photos").get()]).then(function(r){
+    R=r[0].data();M=r[1].exists?r[1].data():{cats:TEMPLATE.cats,items:[]};r[2].forEach(function(d){photos[d.id]=d.data().d});
+    $("#title").textContent="🍽️ "+R.name;render();
+  }).catch(fail);
+}
+function render(){
+  var t=[["shop","🏪 दुकान"],["menu","📋 मेन्यू"],["orders","🧾 ऑर्डर"],["qr","🔳 QR"]];if(isAdmin)t.push(["client","🔑 क्लाइंट"]);
+  $("#app").innerHTML=(isAdmin?'<button class="g noprint" id="back" style="margin-bottom:10px">← सभी क्लाइंट</button>':'')+'<div class="tabs">'+t.map(function(x){return '<button data-tab="'+x[0]+'"'+(x[0]===tab?' class="on"':'')+'>'+x[1]+'</button>'}).join("")+'</div><div id="body"></div>';
+  if(isAdmin)$("#back").onclick=function(){if(leave()){dirty=false;listView()}};
+  $$("[data-tab]").forEach(function(b){b.onclick=function(){tab=b.dataset.tab;render()}});
+  stopOrders();({shop:shopTab,menu:menuTab,orders:ordersTab,qr:qrTab,client:clientTab})[tab]();setDirty(dirty);
+}
+
+var F=[["name","रेस्टोरेंट का नाम"],["tagline","टैगलाइन"],["city","शहर / किस तरह का खाना"],["address","पता"],["hours","खुलने का समय"],["phone","कॉल वाला नंबर","tel"],["whatsapp","WhatsApp नंबर (ऑर्डर यहीं आएगा)","tel"],["upi","UPI ID (खाली = सिर्फ़ counter/cash)"],["upiName","UPI पर नाम"],["instagram","Instagram का पूरा लिंक (https://…)"],["facebook","Facebook का पूरा लिंक (https://…)"],["maps","Google Maps / rating का लिंक (https://…)"],["tables","कितनी टेबल","number"],["banner","ऊपर दिखने वाली सूचना (जैसे: आज ऑफ़र)"],
+ ["delivery.on","Home delivery चालू","check"],["delivery.km","Delivery कितने km तक","number"],["delivery.fee","Delivery charge ₹","number"],["delivery.min","Delivery के लिए कम से कम ऑर्डर ₹","number"],["lat","दुकान की latitude","number"],["lng","दुकान की longitude","number"],
+ ["offer.pct","ऑफ़र में कितने % छूट (0 = बंद)","number"],["offer.min","ऑफ़र के लिए कम से कम बिल ₹","number"],
+ ["rw.cap","Reward की अधिकतम छूट % (0 = reward बंद)","number"],["rw.insta","Instagram follow पर %","number"],["rw.google","Google rating पर %","number"],["rw.min","Reward के लिए कम से कम बिल ₹","number"]];
+function get(o,p){return p.split(".").reduce(function(a,k){return a==null?a:a[k]},o)}
+function set(o,p,v){var k=p.split("."),l=k.pop();k.forEach(function(x){o=o[x]=o[x]||{}});o[l]=v}
+function shopTab(){
+  var h='<div class="box"><label>Logo</label><div class="row">'+(R.logo?'<img class="ph" src="'+esc(R.logo)+'">':'<span class="ph">🍽️</span>')+'<input type="file" accept="image/*" id="logo" class="f"></div>';
+  F.forEach(function(f){var v=get(R,f[0]);
+    h+=f[2]==="check"?'<label><input type="checkbox" data-f="'+f[0]+'"'+(v?" checked":"")+'>'+f[1]+'</label>':'<label>'+f[1]+'</label><input data-f="'+f[0]+'" type="'+(f[2]||"text")+'" step="any" value="'+esc(v||"")+'">'});
+  h+='<label>ऑफ़र वाली डिश</label><select id="offd"><option value="">कोई नहीं</option>'+M.items.map(function(i){return '<option'+(i.n===(R.offer||{}).dish?" selected":"")+'>'+esc(i.n)+'</option>'}).join("")+'</select><p style="margin-top:12px"><button class="g" id="here">📍 मैं अभी दुकान पर हूँ, लोकेशन भरें</button></p></div>';
+  $("#body").innerHTML=h;
+  $$("[data-f]").forEach(function(i){i.oninput=i.onchange=function(){set(R,i.dataset.f,i.type==="checkbox"?i.checked:i.type==="number"?+i.value||0:i.value.trim());setDirty(true)}});
+  $("#offd").onchange=function(){set(R,"offer.dish",this.value);setDirty(true)};
+  $("#logo").onchange=function(){shrink(this.files[0],220,function(d){R.logo=d;setDirty(true);shopTab()})};
+  $("#here").onclick=function(){navigator.geolocation.getCurrentPosition(function(p){R.lat=+p.coords.latitude.toFixed(6);R.lng=+p.coords.longitude.toFixed(6);setDirty(true);shopTab();toast("लोकेशन भर गई, सेव करें")},function(){toast("लोकेशन नहीं मिली")},{enableHighAccuracy:true})};
+}
+function shrink(file,max,done){
+  if(!file)return;var im=new Image(),u=URL.createObjectURL(file);
+  im.onload=function(){var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);done(c.toDataURL("image/jpeg",.72))};
+  im.onerror=function(){toast("यह फ़ोटो नहीं खुली, JPG/PNG चुनें")};im.src=u;
+}
+
+var q="",edit=null;
+function menuTab(){
+  edit=null;
+  $("#body").innerHTML='<div class="box"><input id="q" type="search" placeholder="डिश खोजें" value="'+esc(q)+'"><p style="margin-top:8px"><button id="add">➕ नई डिश</button></p><div id="list"></div></div>';
+  $("#q").oninput=function(){q=this.value;list()};
+  $("#add").onclick=function(){dishForm({id:"n"+Date.now().toString(36),cat:M.cats[0].k,e:"🍽️",n:"",veg:true,t:"",sp:0,d:"",ing:"",how:"",best:"",p:0,h:0,addon:false,sold:false,phv:0},true)};
+  list();
+}
+function src(i){return newPh[i.id]||(i.phv?photos[i.id]:"")}
+function list(){
+  $("#list").innerHTML=M.items.map(function(i,k){if(q&&i.n.toLowerCase().indexOf(q.toLowerCase())<0)return"";
+    return '<div class="it">'+(src(i)?'<img src="'+esc(src(i))+'">':'<span class="ph">'+esc(i.e)+'</span>')+'<div class="n"><b>'+esc(i.n)+'</b><small><label style="display:inline;margin:0"><input type="checkbox" data-sold="'+k+'"'+(i.sold?" checked":"")+'>खत्म</label></small></div><input class="pr" type="number" data-price="'+k+'" value="'+(+i.p||0)+'" aria-label="रेट"><button class="g" data-e="'+k+'">✏️</button></div>'}).join("")||"<p>कोई डिश नहीं।</p>";
+  $$("[data-price]").forEach(function(x){x.oninput=function(){M.items[+x.dataset.price].p=+x.value||0;setDirty(true)}});
+  $$("[data-sold]").forEach(function(x){x.onchange=function(){M.items[+x.dataset.sold].sold=x.checked;setDirty(true)}});
+  $$("[data-e]").forEach(function(x){x.onclick=function(){dishForm(M.items[+x.dataset.e],false)}});
+}
+function dishForm(item,isNew){
+  var d=Object.assign({},item),ph=null,del=false;
+  function f(k,l,type){return '<label>'+l+'</label><input data-d="'+k+'" type="'+(type||"text")+'" value="'+esc(d[k]||(type==="number"?0:""))+'">'}
+  $("#body").innerHTML='<div class="box"><h2>'+(isNew?"नई डिश":"डिश बदलें")+'</h2>'+f("n","नाम")+f("p","रेट (Full) ₹","number")+f("h","Half का रेट ₹ (0 = half नहीं)","number")+
+   '<label>Category</label><select data-d="cat">'+M.cats.map(function(c){return '<option value="'+esc(c.k)+'"'+(c.k===d.cat?" selected":"")+'>'+esc(c.l)+'</option>'}).join("")+'</select>'+
+   '<label><input type="checkbox" data-d="veg"'+(d.veg?" checked":"")+'>Veg</label><label><input type="checkbox" data-d="addon"'+(d.addon?" checked":"")+'>Add-on (पानी, cold drink जैसा; मेन्यू कार्ड में नहीं, कार्ट में दिखेगा)</label>'+
+   '<label>तीखापन</label><select data-d="sp">'+["Not spicy","Mild","Medium","Hot"].map(function(s,k){return '<option value="'+k+'"'+(k===d.sp?" selected":"")+'>'+s+'</option>'}).join("")+'</select>'+
+   f("d","छोटा विवरण")+f("ing","सामग्री")+f("how","कैसे बनती है")+f("best","किसके साथ अच्छी")+f("t","बनने का समय")+f("e","Emoji (फ़ोटो न हो तो)")+
+   '<label>फ़ोटो</label><div class="row"><img id="pv" class="ph'+(src(d)?"":" hide")+'" src="'+esc(src(d))+'"><input type="file" accept="image/*" id="pf" class="f"></div>'+
+   '<div class="row" style="margin-top:14px"><button id="ok">ठीक है</button><button class="g" id="no">वापस</button>'+(isNew?"":'<button class="r" id="rm">हटाएँ</button>')+'</div></div>';
+  setDirty(dirty);$("#save").classList.add("hide");
+  $("#pf").onchange=function(){shrink(this.files[0],420,function(x){ph=x;$("#pv").src=x;$("#pv").classList.remove("hide")})};
+  $("#no").onclick=function(){menuTab();setDirty(dirty)};
+  if(!isNew)$("#rm").onclick=function(){if(!confirm("यह डिश हटाएँ?"))return;M.items.splice(M.items.indexOf(item),1);menuTab();setDirty(true)};
+  $("#ok").onclick=function(){
+    $$("[data-d]").forEach(function(x){var k=x.dataset.d;d[k]=x.type==="checkbox"?x.checked:(x.type==="number"||k==="sp")?+x.value||0:x.value.trim()});
+    if(!d.n)return toast("नाम लिखें");
+    if(d.p<=0)return toast("रेट लिखें");
+    if(M.items.some(function(o){return o!==item&&o.n.toLowerCase()===d.n.toLowerCase()}))return toast("इस नाम की डिश पहले से है");
+    if(ph){newPh[d.id]=ph;d.phv=Date.now()}
+    if(!isNew&&R.offer&&R.offer.dish===item.n)R.offer.dish=d.n;
+    if(isNew)M.items.push(d);else Object.assign(item,d);
+    menuTab();setDirty(true);
+  };
+}
+
+$("#savebtn").onclick=function(){
+  var b=this;b.disabled=true;
+  var shop=Object.assign({},R);delete shop.active;
+  var jobs=Object.keys(newPh).map(function(k){return doc().collection("photos").doc(k).set({d:newPh[k]}).then(function(){photos[k]=newPh[k];delete newPh[k]})});
+  Promise.all(jobs).then(function(){return doc().collection("menu").doc("data").set(M)}).then(function(){return doc().update(shop)}).then(function(){
+    dirty=false;setDirty(false);toast("✅ सेव हो गया। अब स्कैन करने पर नया मेन्यू दिखेगा");
+    if(isAdmin&&confirm("क्या इसे क्लाइंट के महीने के बदलाव में गिनें?"))return count(1);
+  }).catch(fail).then(function(){b.disabled=false});
+};
+function count(n){var u={used:{}};u.used[month()]=firebase.firestore.FieldValue.increment(n);return db.collection("billing").doc(slug).set(u,{merge:true})}
+
+function stopOrders(){if(unsub){unsub();unsub=null}}
+function ordersTab(){
+  $("#body").innerHTML='<div class="box"><h2>पिछले 30 ऑर्डर</h2><p><small>WhatsApp पर भेजे गए ऑर्डर की कॉपी। पक्का ऑर्डर WhatsApp वाले मैसेज से मानें, और पेमेंट अपने UPI ऐप में जाँचें।</small></p><div id="ol">…</div></div>';
+  unsub=doc().collection("orders").orderBy("ts","desc").limit(30).onSnapshot(function(s){
+    var h="";s.forEach(function(d){var o=d.data();
+      h+='<div class="it"><div class="n"><b>#'+esc(o.id)+" • "+esc(o.type)+(o.table?" • Table "+esc(o.table):"")+" • ₹"+esc(o.total)+'</b><small>'+esc(o.ts&&o.ts.toDate?o.ts.toDate().toLocaleString("en-IN"):"")+'</small><small style="white-space:pre-wrap;word-break:break-word">'+esc(o.items)+'</small><small>'+esc([o.name,o.phone,o.addr,o.note].filter(Boolean).join(" • "))+'</small></div>'+(o.status==="done"?"✅":'<button data-done="'+esc(d.id)+'">हो गया</button>')+'</div>'});
+    if($("#ol")){$("#ol").innerHTML=h||"<p>अभी कोई ऑर्डर नहीं।</p>";$$("[data-done]").forEach(function(b){b.onclick=function(){doc().collection("orders").doc(b.dataset.done).update({status:"done"}).catch(fail)}})}
+  },fail);
+}
+
+function qrTab(){
+  var base=location.href.split(/[?#]/)[0].replace(/[^\/]*$/,"")+"?r="+slug;
+  $("#body").innerHTML='<div class="box"><div class="noprint"><p>यह लिंक कभी नहीं बदलता। WhatsApp पर घर बैठे ऑर्डर के लिए भी यही लिंक भेजें।</p><input readonly value="'+esc(base)+'"><p class="row" style="margin-top:8px"><button id="cp">लिंक कॉपी</button><a class="btn" href="'+esc(base)+'" target="_blank">मेन्यू देखें</a><button class="g" id="pr">🖨️ प्रिंट / PDF</button></p></div><div id="qrs"></div></div>';
+  $("#cp").onclick=function(){navigator.clipboard.writeText(base).then(function(){toast("कॉपी हो गया")})};
+  $("#pr").onclick=function(){window.print()};
+  var list=[["घर से ऑर्डर",base]];for(var t=1;t<=Math.min(100,+R.tables||0);t++)list.push(["Table "+t,base+"&table="+t]);
+  list.forEach(function(x){var c=document.createElement("div");c.className="qc";c.innerHTML="<b>"+esc(R.name)+"</b><div></div><b>"+x[0]+"</b><br><small>Scan करें, ऑर्डर करें</small>";$("#qrs").appendChild(c);if(window.QRCode)new QRCode(c.children[1],{text:x[1],width:150,height:150})});
+}
+
+/* ---------- सिर्फ़ आपके लिए: होटल लॉगिन, चालू/बंद, बदलाव गिनती ---------- */
+function clientTab(){
+  Promise.all([db.collection("access").doc(slug).get(),db.collection("billing").doc(slug).get()]).then(function(r){
+    var a=r[0].exists?r[0].data():null,b=r[1].exists?r[1].data():{},free=b.free==null?2:b.free,used=(b.used||{})[month()]||0;
+    $("#body").innerHTML='<div class="box"><h2>इस महीने के बदलाव</h2><p><b>'+used+'</b> हुए, <b>'+free+'</b> फ़्री। '+(used>free?"पेड: <b>"+(used-free)+"</b>":"")+'</p><label>हर महीने कितने फ़्री</label><input id="free" type="number" value="'+free+'"><p class="row" style="margin-top:10px"><button id="p1">+1 बदलाव</button><button class="g" id="m1">−1</button></p></div>'+
+    '<div class="box"><h2>मेन्यू '+(R.active===false?"⛔ बंद है":"✅ चालू है")+'</h2><button class="g" id="act">'+(R.active===false?"चालू करें":"बंद करें (पैसा न मिले तो)")+'</button></div>'+
+    '<div class="box"><h2>होटल वाले का लॉगिन</h2>'+(a?'<p>जुड़ा है: <b>'+esc(a.email)+'</b></p><p style="margin-top:8px"><button class="r" id="rv">लॉगिन हटाएँ</button></p>':'<p>ज़रूरत हो तभी बनाएँ। न बनाएँ तो सिर्फ़ आप बदल सकते हैं।</p><label>होटल वाले का email</label><input id="oe" type="email" autocomplete="off"><label>Password (कम से कम 6 अक्षर)</label><input id="op" type="text" autocomplete="off"><p style="margin-top:10px"><button id="mk">लॉगिन बनाएँ</button></p>')+'</div>';
+    $("#free").onchange=function(){db.collection("billing").doc(slug).set({free:+this.value||0},{merge:true}).then(clientTab).catch(fail)};
+    $("#p1").onclick=function(){count(1).then(clientTab).catch(fail)};
+    $("#m1").onclick=function(){if(used>0)count(-1).then(clientTab).catch(fail)};
+    $("#act").onclick=function(){var v=R.active===false;doc().update({active:v}).then(function(){R.active=v;clientTab()}).catch(fail)};
+    if(a)$("#rv").onclick=function(){db.collection("access").doc(slug).delete().then(clientTab).catch(fail)};
+    else $("#mk").onclick=function(){
+      var e=$("#oe").value.trim(),p=$("#op").value;
+      /* दूसरा app, ताकि आपका अपना login बना रहे */
+      var app2=firebase.apps.filter(function(x){return x.name==="maker"})[0]||firebase.initializeApp(FIREBASE_CONFIG,"maker");
+      app2.auth().createUserWithEmailAndPassword(e,p).then(function(c){return db.collection("access").doc(slug).set({uid:c.user.uid,email:e}).then(function(){return app2.auth().signOut()})}).then(function(){toast("लॉगिन बन गया");clientTab()}).catch(fail);
+    };
+  }).catch(fail);
+}
+</script>
+</body>
+</html>

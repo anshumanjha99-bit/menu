@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>डिजिटल मेन्यू</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+  :root{
+    --ink:#140d09; --panel:#211812; --line:#3a2b20;
+    --gold:#e8b04a; --gold2:#f6d58f; --ember:#c8412b;
+    --cream:#fbf3e4; --muted:#bfae98; --wa:#25d366; --veg:#2ea44f; --nonveg:#d64545;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth;overflow-x:clip}
+  main,section,header,footer{overflow-x:clip}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;background:var(--ink);color:var(--cream);line-height:1.55;padding-bottom:78px;overflow-x:clip}
+  body.lock{overflow:hidden}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:40;background:rgba(20,13,9,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+  .logo{font-family:Georgia,serif;font-weight:700;font-size:19px}
+  .logo span{color:var(--gold)}
+  nav ul{display:flex;gap:20px;list-style:none;font-size:14px;color:var(--muted)}
+  @media(max-width:640px){nav ul{display:none}}
+
+  /* HERO – 3D */
+  .hero{position:relative;overflow:hidden;text-align:center;padding:48px 16px 40px;background:
+    radial-gradient(circle at 50% 0%,rgba(232,176,74,.25),transparent 55%),
+    radial-gradient(circle at 90% 85%,rgba(200,65,43,.28),transparent 45%),var(--ink);
+    perspective:1100px}
+  .floaters{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .floaters span{position:absolute;font-size:var(--s,30px);opacity:var(--o,.3);filter:blur(var(--b,0px));animation:floaty var(--d,9s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+  @keyframes floaty{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(14px,-34px,0) rotate(18deg)}}
+  .hero-in{position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s}
+  .eyebrow{display:inline-block;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:6px 16px;font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;transform:translateZ(30px)}
+  h1{font-family:Georgia,serif;font-size:clamp(40px,11vw,82px);line-height:1.04;font-weight:700;transform:translateZ(70px);color:var(--cream);
+     text-shadow:0 1px 0 #cdb690,0 2px 0 #b79e72,0 3px 0 #9e865c,0 4px 0 #836d49,0 5px 0 #695737,0 14px 22px rgba(0,0,0,.65)}
+  h1 em{font-style:normal;color:var(--gold);text-shadow:0 1px 0 #c0892b,0 2px 0 #a97620,0 3px 0 #8e631a,0 4px 0 #725014,0 5px 0 #5a400f,0 14px 22px rgba(0,0,0,.65)}
+  .tagline{font-family:Georgia,serif;font-style:italic;font-size:clamp(18px,4.6vw,26px);color:var(--gold2);margin:14px 0 6px;transform:translateZ(40px)}
+  .lead{max-width:540px;margin:0 auto 22px;color:var(--muted);font-size:16px;transform:translateZ(20px)}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 24px;border-radius:99px;font-weight:700;font-size:15px;border:0;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .btn:active{transform:scale(.96)}
+  .b-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1a05;box-shadow:0 6px 0 #a87a22,0 12px 22px rgba(232,176,74,.25)}
+  .b-wa{background:var(--wa);color:#fff;box-shadow:0 6px 0 #178a44,0 12px 22px rgba(37,211,102,.22)}
+  .b-line{border:1.5px solid var(--cream);color:var(--cream);background:transparent}
+  .btn.b-gold:active,.btn.b-wa:active{box-shadow:0 2px 0 rgba(0,0,0,.4);transform:translateY(4px)}
+
+  /* 3D ring */
+  .stage{position:relative;height:215px;margin:22px auto 0;perspective:900px;max-width:560px}
+  .ring{position:absolute;left:50%;top:18px;width:112px;height:146px;margin-left:-56px;transform-style:preserve-3d;animation:spin 26s linear infinite}
+  .stage:hover .ring,.stage:active .ring{animation-play-state:paused}
+  @keyframes spin{from{transform:rotateX(-6deg) rotateY(0deg)}to{transform:rotateX(-6deg) rotateY(-360deg)}}
+  .rc{position:absolute;inset:0;border-radius:18px;border:1px solid #6a4a2d;background:linear-gradient(160deg,#3a2616,#1b120b);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px;cursor:pointer;
+      transform:rotateY(calc(var(--i)*45deg)) translateZ(172px);box-shadow:0 0 22px rgba(232,176,74,.15)}
+  .rc .e{font-size:46px;filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
+  .rc b{font-size:12px;line-height:1.2;color:var(--gold2)}
+  .floor{position:absolute;left:50%;bottom:0;width:340px;height:60px;margin-left:-170px;border-radius:50%;background:radial-gradient(ellipse,rgba(232,176,74,.35),transparent 70%);filter:blur(4px)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;margin-top:20px;color:var(--muted);font-size:14.5px}
+  .meta b{color:var(--cream)}
+
+  .band{background:linear-gradient(90deg,#7e1f12,var(--ember),#7e1f12);text-align:center;padding:13px;font-weight:600;font-size:15px}
+  .band b{color:var(--gold2)}
+  .band span{opacity:.6;margin:0 8px}
+
+  section{padding:56px 0}
+  .kicker{text-align:center;color:var(--gold);letter-spacing:3px;font-size:12px;text-transform:uppercase}
+  h2{font-family:Georgia,serif;text-align:center;font-size:clamp(28px,6vw,42px);margin:8px 0 10px;line-height:1.15}
+  .sub{text-align:center;color:var(--muted);max-width:620px;margin:0 auto 28px}
+
+  /* reveal */
+  .rv{opacity:0;transform:translateY(34px);transition:opacity .7s,transform .7s}
+  .rv.in{opacity:1;transform:none}
+
+  /* OFFERS */
+  .offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;perspective:1000px}
+  .offer{position:relative;background:linear-gradient(160deg,#2a1d15,#1b130e);border:1px solid var(--line);border-radius:22px;padding:26px 22px;transform-style:preserve-3d;transition:transform .18s ease}
+  .offer .ico{font-size:50px;display:inline-block;transform:translateZ(50px);filter:drop-shadow(0 10px 8px rgba(0,0,0,.5))}
+  .offer .label{color:var(--gold);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+  .offer h3{font-family:Georgia,serif;font-size:26px;margin:4px 0 8px}
+  .offer .big{font-family:Georgia,serif;font-size:46px;font-weight:700;color:var(--gold2);line-height:1}
+  .offer .big small{font-size:15px;color:var(--muted);font-weight:400;font-family:"Segoe UI",sans-serif;margin-left:6px}
+  .offer ul{list-style:none;margin:14px 0 18px;color:var(--muted);font-size:15px}
+  .offer li{padding:3px 0}
+  .offer li::before{content:"✓";color:var(--gold);margin-right:9px;font-weight:700}
+
+  /* MENU TOOLS */
+  .kstat{display:flex;justify-content:center;margin-bottom:18px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:14px}
+  .pill i{width:10px;height:10px;border-radius:50%;background:var(--veg);box-shadow:0 0 10px var(--veg)}
+  .pill.busy i{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+  .pill.peak i{background:var(--nonveg);box-shadow:0 0 10px var(--nonveg)}
+  .search{width:100%;padding:13px 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--cream);font-size:15px;font-family:inherit;outline:none;margin-bottom:12px}
+  .search:focus{border-color:var(--gold)}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab,.chip{flex:0 0 auto;padding:9px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:600;font-size:14px;cursor:pointer}
+  .tab.active{background:var(--gold);color:#2a1a05;border-color:var(--gold)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .chip.active{background:#33261b;color:var(--gold2);border-color:var(--gold)}
+  .count{color:var(--muted);font-size:13.5px;margin:6px 0 12px}
+
+  /* DISH CARDS – 3D tilt */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+  @media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}}
+  .card{position:relative;background:linear-gradient(160deg,#2a1d15,#1a120c);border:1px solid var(--line);border-radius:20px;padding:12px 12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;
+        transform-style:preserve-3d;transition:transform .2s ease,box-shadow .2s ease}
+  .card.tilting{transition:transform .06s linear;box-shadow:0 18px 30px rgba(0,0,0,.5)}
+
+  .pimg{height:118px;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 8px 16px rgba(0,0,0,.45);transform:translateZ(14px);background:#2a1d15}
+  .pimg img{width:100%;height:100%;object-fit:cover;display:block}
+  .card:hover .pimg img{transform:scale(1.06);transition:transform .5s}
+  .hasph .plate3{opacity:.0}
+  .hasph{background:radial-gradient(ellipse at 50% 58%,rgba(217,164,65,.22),transparent 62%)}
+  .solid.isph{width:210px;height:210px;margin-left:-105px;top:10px}
+  .solid .pl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid #d9a441;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+  .stage3{position:relative;height:92px;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d}
+  .stage3::before{content:"";position:absolute;bottom:4px;left:50%;width:84px;height:20px;margin-left:-42px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%)}
+  .stage3 .e{font-size:58px;display:inline-block;transform:translateZ(46px);filter:drop-shadow(0 10px 6px rgba(0,0,0,.45))}
+  .card.anim .stage3 .e{animation:bob 3.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateZ(46px) translateY(0) rotateY(-14deg)}50%{transform:translateZ(60px) translateY(-8px) rotateY(14deg)}}
+  .card h3{font-size:14.5px;font-weight:600;line-height:1.25;transform:translateZ(18px)}
+  .dot{display:inline-block;width:12px;height:12px;border:2px solid var(--veg);border-radius:3px;position:relative;margin-right:6px;vertical-align:-1px}
+  .dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--veg)}
+  .dot.nv{border-color:var(--nonveg)}
+  .dot.nv::after{background:var(--nonveg)}
+  .card .d{color:var(--muted);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tags span{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#2d2118;border:1px solid var(--line);color:var(--gold2)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding-top:4px;transform:translateZ(22px)}
+  .rate{min-width:0;font-size:11.5px;line-height:1.25;color:var(--gold);font-weight:600}
+  .add{white-space:nowrap;flex:0 0 auto;background:var(--wa);color:#fff;border:0;padding:7px 12px;border-radius:99px;font-weight:700;font-size:13px;cursor:pointer}
+  .hide{display:none!important}
+  .empty{text-align:center;color:var(--muted);padding:30px 0}
+  .note{text-align:center;color:var(--muted);font-size:13.5px;margin-top:22px}
+
+  /* MODAL – 3D dish viewer */
+  #modal{position:fixed;inset:0;z-index:60;background:rgba(8,5,3,.8);display:none;align-items:flex-end;justify-content:center}
+  #modal.open{display:flex}
+  .sheet{width:100%;max-width:560px;max-height:93vh;overflow:auto;background:linear-gradient(180deg,#2c1d13,#160f09);border:1px solid var(--line);border-radius:26px 26px 0 0;padding:0 20px 24px;position:relative;animation:rise .28s ease}
+  @keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  @media(min-width:700px){#modal{align-items:center}.sheet{border-radius:26px}}
+  .x{position:sticky;top:10px;float:right;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(20,13,9,.9);color:var(--cream);font-size:20px;cursor:pointer}
+  .viewer{position:relative;height:250px;perspective:700px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;margin:0 -20px}
+  .world{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-12deg)}
+  .plate3{position:absolute;left:50%;bottom:18px;width:240px;height:240px;margin-left:-120px;border-radius:50%;
+          background:radial-gradient(circle,#f6ead3 0 50%,#e3cfa8 51% 58%,#b9975f 59% 100%);transform:rotateX(78deg);box-shadow:0 16px 28px rgba(0,0,0,.55)}
+  .solid{position:absolute;left:50%;top:34px;width:130px;height:130px;margin-left:-65px;transform-style:preserve-3d}
+  .solid span{position:absolute;inset:0;font-size:104px;line-height:130px;text-align:center}
+  .shadow{position:absolute;left:50%;top:176px;width:130px;height:26px;margin-left:-65px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%)}
+  .vh{position:absolute;bottom:4px;width:100%;text-align:center;font-size:12px;color:var(--muted)}
+  .info h3{font-family:Georgia,serif;font-size:26px;line-height:1.2;margin:4px 0 8px}
+  .info .tags{margin-bottom:10px}
+  .info .tags span{font-size:13px;padding:3px 11px}
+  .info p.lead2{color:var(--cream);opacity:.92}
+  .info h4{color:var(--gold);font-size:12px;letter-spacing:1.6px;text-transform:uppercase;margin:14px 0 3px}
+  .info p{color:var(--cream);opacity:.9;font-size:15px}
+  .buy{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .qty button{width:38px;height:40px;background:var(--panel);color:var(--cream);border:0;font-size:20px;cursor:pointer}
+  .qty span{min-width:34px;text-align:center;font-weight:700}
+  .buy .btn{flex:1;justify-content:center}
+  .phnote{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+
+  /* CART */
+  #fab{position:fixed;right:12px;bottom:76px;z-index:35;display:none;align-items:center;gap:8px;padding:12px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1a05;font-weight:800;font-size:14.5px;box-shadow:0 6px 0 #a87a22,0 12px 24px rgba(0,0,0,.45);cursor:pointer}
+  #fab.show{display:flex}
+  #drawer{position:fixed;inset:0;z-index:70;background:rgba(8,5,3,.8);display:none;align-items:flex-end;justify-content:center}
+  #drawer.open{display:flex}
+  .dsheet{width:100%;max-width:560px;max-height:93vh;overflow:auto;background:linear-gradient(180deg,#2c1d13,#160f09);border:1px solid var(--line);border-radius:26px 26px 0 0;padding:18px 20px 24px;animation:rise .28s ease}
+  @media(min-width:700px){#drawer{align-items:center}.dsheet{border-radius:26px}}
+  .dsheet h3{font-family:Georgia,serif;font-size:24px;margin-bottom:12px}
+  .li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+  .li .n{font-size:15px}
+  .li .n small{display:block;color:var(--muted);font-size:12px}
+  .est{margin:16px 0;padding:16px;border-radius:18px;background:linear-gradient(135deg,#3a2616,#241711);border:1px solid #6a4a2d;text-align:center}
+  .est .big{font-family:Georgia,serif;font-size:34px;color:var(--gold2);line-height:1.1}
+  .est small{display:block;color:var(--muted);margin-top:4px;font-size:13px}
+  .field{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--cream);font-size:15px;font-family:inherit;outline:none;margin-top:8px}
+  .seg{display:flex;gap:8px;margin-top:8px}
+  .seg button{flex:1;padding:11px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:700;cursor:pointer}
+  .seg button.on{background:#3a2a1b;border-color:var(--gold);color:var(--gold2)}
+  .wait{margin-top:14px;font-size:12.5px;color:var(--muted)}
+
+  /* GAME */
+  .gamebox{max-width:420px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:14px}
+  .hud{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px;font-size:15px}
+  #game{display:block;width:100%;aspect-ratio:3/4;border-radius:16px;background:#1b130d;touch-action:none}
+  .gmsg{text-align:center;color:var(--muted);font-size:13.5px;margin-top:10px}
+  .spinbox{max-width:420px;margin:18px auto 0;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px}
+  .spinbox select{padding:10px 14px;border-radius:99px;border:1px solid var(--line);background:#2a1d15;color:var(--cream);font-size:14px;margin:8px 6px}
+  #spinout{font-family:Georgia,serif;font-size:22px;min-height:34px;color:var(--gold2);margin:8px 0}
+
+  .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .why div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 18px}
+  .why .ico{font-size:30px}
+  .why h3{font-family:Georgia,serif;font-size:19px;margin:8px 0 4px;color:var(--gold2)}
+  .why p{color:var(--muted);font-size:14.5px}
+
+  .events{background:linear-gradient(135deg,#2c1b12,#1a110b);border:1px solid var(--line);border-radius:26px;padding:40px 22px;text-align:center}
+  .chips2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 24px}
+  .chips2 span{border:1px solid var(--line);background:var(--panel);padding:7px 16px;border-radius:99px;font-size:14px;color:var(--gold2)}
+
+  .contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px}
+  .box dl{display:grid;gap:16px;margin-bottom:22px}
+  .box dt{color:var(--gold);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  .box dd{font-size:16px}
+  .box .btns{justify-content:flex-start}
+  iframe{width:100%;height:100%;min-height:330px;border:0;border-radius:22px}
+
+  footer{border-top:1px solid var(--line);text-align:center;padding:28px 18px;color:var(--muted);font-size:14px}
+  footer b{color:var(--gold2);font-family:Georgia,serif;font-size:18px;display:block;margin-bottom:4px}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:8px;padding:10px;background:rgba(20,13,9,.97);border-top:1px solid var(--line)}
+  .bar a{flex:1;text-align:center;padding:13px 8px;border-radius:12px;font-weight:800;font-size:15px}
+  .bar .c{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1a05}
+  .bar .w{background:var(--wa);color:#fff}
+
+  #toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%) translateY(20px);z-index:90;background:#2b2015;border:1px solid var(--gold);color:var(--gold2);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .rc .rp{width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 8px 14px rgba(0,0,0,.55);transform:translateZ(18px)}
+  .floaters span img{width:var(--s);height:var(--s);border-radius:50%;object-fit:cover;display:block}
+  .offer .ico img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);display:block}
+  .li .th{width:36px;height:36px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:8px}
+  #bill{margin:14px 0 4px}
+  .br{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:15px;border-bottom:1px dashed var(--line)}
+  .br.off{color:var(--veg)}
+  .br.tot{font-weight:800;font-size:20px;color:var(--gold2);border-bottom:0}
+  .bn{display:block;color:var(--muted);font-size:12.5px}
+  #payrow .btn{flex:1;justify-content:center}
+  .rateus{margin-top:18px;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--panel);text-align:center}
+  .stars button{background:none;border:0;font-size:36px;line-height:1;color:#5a4a3a;cursor:pointer;padding:0 3px}
+  .stars button.on{color:var(--gold)}
+  .rateus small{display:block;color:var(--muted);margin-top:4px;font-size:12.5px}
+  #spinimg{position:absolute;left:50%;top:8px;height:232px;max-width:96%;transform:translateX(-50%);object-fit:contain;pointer-events:none;border-radius:16px;z-index:2}
+  #mv{position:absolute;inset:0;width:100%;height:100%;z-index:2;background:transparent}
+  .viewer.sp .world,.viewer.mv .world{display:none}.viewer.mv{touch-action:none}
+  @media(prefers-reduced-motion:reduce){.ring,.floaters span,.card.anim .stage3 .e{animation:none!important}.rv{opacity:1;transform:none;transition:none}}
+
+  .tbadge{display:inline-block;margin-bottom:12px;padding:7px 18px;border-radius:99px;background:var(--wa);color:#fff;font-weight:800;font-size:14px;animation:pop .6s both}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  .og{margin-top:14px}.og b{display:block;color:var(--gold);font-size:12px;letter-spacing:1.4px;text-transform:uppercase}
+  .og .seg{flex-wrap:wrap}.og .seg button{flex:1 1 28%;padding:9px 6px;font-size:13px}
+  .th.e{display:inline-block;width:36px;text-align:center;font-size:24px;margin-right:8px;vertical-align:middle}
+  .insta{display:flex;gap:18px;align-items:center;padding:22px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+  .insta h2,.insta .kicker,.insta .sub{text-align:left;margin-left:0}
+  .ig-ring{flex:0 0 auto;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:38px;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7,#f9ce34);background-size:300% 300%;animation:igflow 5s linear infinite,pulse 2.4s ease-in-out infinite}
+  @keyframes igflow{to{background-position:300% 0}}
+  @keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(238,42,123,.14)}}
+  .marq{overflow:hidden;margin-top:18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .mtrack{display:flex;gap:12px;width:max-content;animation:marq 60s linear infinite}
+  .mtrack img{width:110px;height:110px;border-radius:18px;object-fit:cover;border:1px solid var(--line)}
+  @keyframes marq{to{transform:translateX(-50%)}}
+  .card.anim .pimg img{animation:kb 8s ease-in-out infinite alternate}
+  @keyframes kb{from{transform:scale(1)}to{transform:scale(1.09) translateY(-2px)}}
+  .rate{font-size:15px}
+  .rwgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:20px}
+  .rw{padding:18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);text-align:center}
+  .rw.ok{border-color:var(--veg)}.rw .pct{font-family:Georgia,serif;font-size:34px;color:var(--gold2)}
+  .rw small{display:block;color:var(--muted);margin:4px 0 12px;font-size:13px}.rw .btn{padding:10px 18px;font-size:14px}
+  .rwtot{text-align:center;margin:18px 0 8px;font-weight:800;font-size:18px;color:var(--gold2)}
+  .policy{max-width:640px;margin:14px auto 0;padding-left:20px;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .quick{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}.quick .chip{white-space:nowrap}
+  #rwmini{margin-top:12px;padding:10px 14px;border-radius:14px;background:#2b2015;border:1px dashed var(--gold);font-size:13.5px;color:var(--gold2)}
+  .card.sold{opacity:.5;filter:grayscale(.7)}
+  .hide{display:none!important}
+  #ddone{text-align:center;padding:30px 6px}#ddone .big{font-size:54px}
+  select.field{appearance:auto}
+  @media(max-width:520px){.insta{flex-direction:column;text-align:center}.insta h2,.insta .kicker,.insta .sub{text-align:center}.insta .btns{justify-content:center!important}}
+
+  /* ===== POLISH LAYER ===== */
+  body{background:radial-gradient(1200px 600px at 50% -10%,#2a1a10 0,transparent 60%),var(--ink);-webkit-font-smoothing:antialiased}
+  #prog{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold2),var(--ember));z-index:80}
+  nav{background:rgba(20,13,9,.82);backdrop-filter:blur(14px) saturate(1.4)}
+  .navbtn{padding:8px 18px!important;font-size:14px!important;box-shadow:0 3px 0 #a87a22!important}
+  h2::after{content:"";display:block;width:56px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--ember));margin:10px auto 0}
+  .insta h2::after,.fcard h2::after{margin-left:0}
+  section{padding:50px 0}
+  .trust{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+  .trust span{padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13px;color:var(--gold2)}
+  .band{position:relative;overflow:hidden}.band::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-100%);animation:shine 4.5s infinite}
+  @keyframes shine{to{transform:translateX(100%)}}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:0 auto}
+  .steps div{text-align:center;padding:16px 8px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+  .steps i{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 6px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1a05;font-style:normal;font-weight:800}
+  .steps b{display:block;font-size:15px}.steps p{font-size:12.5px;color:var(--muted);line-height:1.35}
+  .offer{overflow:hidden;background:linear-gradient(160deg,#33231a,#1a120c)}
+  .offer::before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(232,176,74,.22),transparent 65%)}
+  .rib{position:absolute;top:14px;right:-34px;transform:rotate(38deg);background:linear-gradient(90deg,var(--ember),#e0663a);color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:4px 40px;z-index:2}
+  .offer .big{background:linear-gradient(90deg,var(--gold2),var(--gold),var(--gold2));background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gl 4s linear infinite}
+  @keyframes gl{to{background-position:200% 0}}
+  .tip{font-size:13px;color:var(--muted);text-align:center;margin:2px 0 10px}
+  .search{box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  .grid{gap:14px}
+  .card{padding:0;overflow:hidden;border-radius:22px;background:linear-gradient(170deg,#2f2018,#17100b);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+  .card .pimg{height:142px;border-radius:0;box-shadow:none;transform:none}
+  .card .pimg::after{content:"";position:absolute;inset:auto 0 0 0;height:50%;background:linear-gradient(transparent,rgba(20,13,9,.75))}
+  .card h3,.card .d,.card .tags,.card .row{margin-left:12px;margin-right:12px}
+  .card h3{margin-top:10px;font-size:15px}.card .row{padding-bottom:13px}
+  .card .rate{font-size:17px;font-weight:800;color:var(--gold2)}
+  .card .stage3{height:142px;background:radial-gradient(circle,#3a2616,#1b120b)}
+  .bs{position:absolute;left:8px;top:8px;z-index:2;background:linear-gradient(90deg,var(--ember),#e0663a);color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+  .add{background:linear-gradient(135deg,#2fe07a,var(--wa));box-shadow:0 3px 0 #178a44}.add.in{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1a05;box-shadow:0 3px 0 #a87a22}.add:disabled{background:#555;box-shadow:none}
+  #fab{left:12px;right:12px;bottom:74px;justify-content:center;font-size:16px;padding:14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .bar .i{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);color:#fff}
+  .dfoot{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;margin:16px -20px -24px;padding:12px 20px;background:linear-gradient(180deg,rgba(22,15,9,.9),#160f09);border-top:1px solid var(--line)}
+  .dfoot small{display:block;color:var(--muted);font-size:12px}.dfoot b{font-size:22px;color:var(--gold2)}.dfoot .btn{flex:1;justify-content:center;font-size:16px}
+  .stp{color:var(--gold);font-size:12px;letter-spacing:1.4px;text-transform:uppercase;margin:16px 0 4px}
+  .adv{margin:10px 0}.adv .t{padding:10px 12px;border-radius:14px;background:#2b2015;border:1px solid #6a4a2d;font-size:13.5px;margin-bottom:8px}
+  .adv .t div{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.adv button{padding:6px 12px;border-radius:99px;border:1px solid var(--gold);background:transparent;color:var(--gold2);font-weight:700;font-size:12.5px;cursor:pointer}
+  details.dd{margin-top:10px}details.dd summary{cursor:pointer;color:var(--gold2);font-weight:700;font-size:14px;padding:8px 0}
+  .fgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .fcard{padding:26px 22px;border-radius:24px;text-align:center;color:#fff;position:relative;overflow:hidden}
+  .fcard h2{font-size:26px;text-align:center;margin:8px 0 6px}.fcard h2::after{display:none}.fcard p{opacity:.92;margin-bottom:16px;font-size:15px}.fcard .em{font-size:46px}
+  .f-ig{background:linear-gradient(135deg,#f9a825,#ee2a7b 55%,#6228d7)}.f-fb{background:linear-gradient(135deg,#1877f2,#0b4fb3)}
+  .fcard .btn{background:#fff;color:#111;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+  .fcard::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-100%);animation:shine 5s infinite}
+  #rwticket .tk{max-width:420px;margin:12px auto 0;padding:14px 18px;border-radius:16px;border:2px dashed var(--gold);background:#2b2015;text-align:center}
+  #rwticket b{font-size:22px;color:var(--gold2);display:block}
+  .faq{max-width:720px;margin:0 auto}.faq details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+  .faq summary{cursor:pointer;font-weight:700}.faq p{color:var(--muted);margin-top:8px;font-size:14.5px}
+  .cta{text-align:center;padding:44px 18px;border-radius:28px;background:linear-gradient(135deg,#7e1f12,var(--ember));position:relative;overflow:hidden}
+  .cta h2{margin:0 0 6px}.cta h2::after{display:none}.cta p{opacity:.92;margin-bottom:18px}
+  .gamebox{box-shadow:0 14px 40px rgba(0,0,0,.45);border-color:#6a4a2d}
+  #game{box-shadow:inset 0 0 0 1px #3a2b20}
+  .dn{display:grid;gap:10px;margin-top:14px}.dn .btn{justify-content:center}
+  @media(max-width:520px){.steps{gap:8px}.steps p{font-size:12px}}
+  #loader{position:fixed;inset:0;z-index:200;background:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
+  .logo>[data-t=name]{color:inherit}
+</style>
+</head>
+<body>
+<div id="loader">🍽️ मेन्यू खुल रहा है…</div>
+
+<div id="ann" class="hide" style="background:var(--gold);color:#2a1a05;text-align:center;padding:8px 12px;font-weight:800;font-size:14px"></div>
+<div id="prog"></div>
+<nav>
+  <div class="wrap">
+    <a href="#top" class="logo"><img id="rlogo" class="hide" alt="" style="height:32px;width:32px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px"><span data-t="name"></span></a>
+    <ul>
+      <li><a href="#offers">Offers</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#play">Play</a></li>
+      <li><a href="#rewards">Rewards</a></li>
+      <li><a data-ig href="#">Instagram</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <a class="btn b-gold navbtn" href="#menu">🍽️ Order</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="floaters" id="floaters"></div>
+  <div class="hero-in" id="heroIn">
+    <div class="tbadge hide" id="tbadge"></div><br><span class="eyebrow"><span data-t="eyebrow"></span></span>
+    <h1 data-t="name"></h1>
+    <p class="tagline" data-t="tagline"></p>
+    <p class="lead">Spin the 3D menu, tap any dish, choose spice and half/full – then order straight from your table.</p>
+    <div class="btns">
+      <a class="btn b-gold" href="#menu">🍽️ Explore the 3D Menu</a>
+      <a class="btn b-wa" data-tel href="#">📞 Call to Order</a>
+      <a class="btn b-line" data-ig href="#">📸 Instagram</a>
+    </div>
+    <div class="stage" id="stage"><div class="ring" id="ring"></div><div class="floor"></div></div>
+    <p class="hint">Tap a card to view the dish in 3D</p>
+    <div class="trust"><span>📲 Table QR Order</span><span>💳 UPI Accepted</span><span>🌶️ Spice Your Way</span><span>🎁 Daily Rewards</span></div>
+    <div class="meta">
+      <span>📍 <b data-t="address"></b></span>
+      <span>🕗 <b data-t="hours"></b></span>
+    </div>
+  </div>
+</header>
+
+<div class="band hide" id="band"></div>
+
+<main>
+
+  <section style="padding:30px 0 0"><div class="wrap rv"><div class="steps">
+    <div><i>1</i><b>Scan</b><p>Table ka QR scan karein</p></div>
+    <div><i>2</i><b>Choose</b><p>Dish, Half/Full aur spice chunein</p></div>
+    <div><i>3</i><b>Order</b><p>Place order karein aur UPI se pay karein</p></div>
+  </div></div></section>
+
+  <section id="social" style="padding:34px 0 6px"><div class="wrap rv">
+    <div class="insta"><div class="ig-ring">📸</div><div>
+      <p class="kicker">Follow the flavour</p><h2 style="margin:4px 0"><span data-t="handle"></span></h2>
+      <p class="sub" style="margin:0 0 12px">Daily dishes, offers and kitchen reels. Follow करें!</p>
+      <div class="btns" style="justify-content:flex-start"><a class="btn b-gold" data-ig data-claim="insta" href="#" id="igbtn">📸 Follow &amp; Get 3% OFF</a><a class="btn b-line" data-fb href="#">📘 Facebook</a></div></div></div>
+    <div class="marq"><div class="mtrack" id="mq"></div></div>
+  </div></section>
+
+  <section id="offers">
+    <div class="wrap rv">
+      <p class="kicker">Today's Deals</p>
+      <h2>Offers &amp; Rewards</h2>
+      <div class="offers" id="offergrid"></div>
+    </div>
+  </section>
+
+  <section id="menu" style="padding-top:10px">
+    <div class="wrap">
+      <div class="rv">
+        <p class="kicker">The 3D Menu</p>
+        <h2>Know What You Order</h2>
+        <p class="sub">Every dish with ingredients, preparation, spice level and price. Tap a dish to rotate it in 3D, choose Half / Full and spice, then add it to your order.</p>
+        
+      </div>
+
+      <p class="tip">👆 <b>+ Add</b> = turant add (Full, Medium) • Dish par tap = Half/Full aur spice chunein</p>
+      <input class="search" id="search" type="search" placeholder="🔍  Search a dish (paneer, noodles, biryani, shake…)">
+      <div class="tabs" id="tabs"></div>
+      <div class="chips" id="diet">
+        <button class="chip active" data-diet="all">All</button>
+        <button class="chip" data-diet="veg"><span class="dot"></span>Veg</button>
+        <button class="chip" data-diet="nv"><span class="dot nv"></span>Non-Veg</button>
+      </div>
+      <p class="count" id="count"></p>
+      <div class="grid" id="grid"></div>
+      <p class="empty hide" id="empty">No dish found. Try another name.</p>
+      <p class="note">All prices are in ₹. Half / Full and spice level can be chosen when you add a dish. Prices may change – the restaurant will confirm your final bill.</p>
+    </div>
+  </section>
+
+  <section id="play" style="padding-top:10px">
+    <div class="wrap rv">
+      <p class="kicker">While You Wait</p>
+      <h2>Catch the Food! 🎮</h2>
+      <p class="sub">Slide the plate to catch falling dishes. Avoid the 🔥 – three burns and it is game over. <b>The longer you survive, the bigger your discount!</b></p>
+      <div class="gamebox">
+        <div class="hud"><span>Score: <b id="gscore">0</b></span><span>⏱ <b id="gtime">0</b>s</span><span id="glives">❤️❤️❤️</span><span>Best: <b id="gbest">0</b></span></div>
+        <canvas id="game" width="360" height="480"></canvas>
+        <p class="gmsg" id="gmsg">Tap Start, then drag your finger left and right.</p>
+        <div class="btns" style="margin-top:10px"><button class="btn b-gold" id="gstart">▶ Start Game</button></div>
+      </div>
+      <div class="spinbox">
+        <b style="font-family:Georgia,serif;font-size:20px">Can't decide? 🎲</b>
+        <div id="spinout">Let us pick a dish for you</div>
+        <select id="spinpref"><option value="all">Any</option><option value="veg">Veg only</option><option value="nv">Non-veg only</option></select>
+        <button class="btn b-wa" id="spinbtn">Pick for me</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="rewards" style="padding-top:10px">
+    <div class="wrap rv">
+      <p class="kicker">Rewards</p><h2>Khelo • Follow Karo • Bachao 🎁</h2>
+      <p class="sub">Jo reward aap kamaoge wo aaj ke bill par apne aap lag jayega.</p>
+      <div class="rwgrid" id="rwgrid"></div>
+      <div class="rwtot" id="rwtot"></div>
+      <div id="rwticket"></div>
+      <ul class="policy">
+        <li id="pol1">Game: jitni der bachoge utna zyada discount – 30 sec = 1%, 60 sec = 2%, 120 sec = 3% (game se maximum 3%).</li>
+        <li id="pol2">Instagram follow = +3%, Google rating = +3%. Billing par staff aapki screen dekhkar verify karega.</li>
+        <li id="pol3">Total reward maximum 8%, aur bill kam se kam ₹300 hona chahiye.</li>
+        <li>Reward sirf aaj ke din valid hai. Special dish, offer wali dish aur add-on items par reward nahi lagta.</li>
+        <li>Reward cash me nahi badalta. Galat claim par restaurant discount mana kar sakta hai.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="follow" style="padding-top:10px"><div class="wrap rv">
+      <p class="kicker">Stay Connected</p><h2>Follow करें</h2>
+      <p class="sub">Roz ki nayi dish, offers aur kitchen reels – sabse pehle yahin milenge.</p>
+      <div class="fgrid">
+        <div class="fcard f-ig"><div class="em">📸</div><h2 data-t="handle"></h2><p>Reels, daily specials aur offers.</p><a class="btn" data-ig data-claim="insta" href="#">Follow on Instagram</a></div>
+        <div class="fcard f-fb"><div class="em">📘</div><h2 data-t="name"></h2><p>Updates, photos aur events. Page ko like aur follow karein.</p><a class="btn" data-fb href="#">Follow on Facebook</a></div>
+      </div></div></section>
+
+  <section>
+    <div class="wrap rv">
+      <p class="kicker">Our Kitchen</p>
+      <h2>Good Food, Done Properly</h2>
+      <p class="sub">The small things that bring guests back.</p>
+      <div class="why">
+        <div><div class="ico">🍽️</div><h3>Complete Variety</h3><p>Veg and non-veg across Punjabi, Chinese, Tandoor, Biryani, South Indian, fast food, desserts and drinks.</p></div>
+        <div><div class="ico">🔥</div><h3>Cooked to Order</h3><p>Prepared fresh when you order and served hot.</p></div>
+        <div><div class="ico">📲</div><h3>Order From Your Table</h3><p>Scan the QR on your table, choose your dishes and send – the kitchen gets your table number automatically.</p></div>
+        <div><div class="ico">🌶️</div><h3>Your Spice Level</h3><p>Mild, medium or extra spicy – tell us and we will cook it your way.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="events" style="padding-top:10px">
+    <div class="wrap rv">
+      <div class="events">
+        <p class="kicker">Parties &amp; Events</p>
+        <h2>Celebrate With Us</h2>
+        <p class="sub" style="margin-bottom:0">Birthdays, family functions, get-togethers and bulk orders – share your date and guest count and we will take care of the rest.</p>
+        <div class="chips2"><span>Birthdays</span><span>Family Functions</span><span>Friends &amp; Student Parties</span><span>Office Get-togethers</span><span>Bulk Orders</span></div>
+        <a class="btn b-gold" href="#" data-wa="Hello! I would like to enquire about a party / event booking. Date: , Number of guests: ">Enquire About Booking</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" style="padding-top:10px"><div class="wrap rv">
+      <p class="kicker">Help</p><h2>Sawal-Jawab</h2><p class="sub">Order se pehle jo aksar poochha jata hai.</p>
+      <div class="faq">
+        <details><summary>Order kasa karein?</summary><p>Table ka QR scan karein, dish chunein, Half/Full aur spice select karein, phir Place Order dabayein. Order kitchen tak table number ke saath jata hai.</p></details>
+        <details><summary>Discount kasa milega?</summary><p>Game khelkar (maximum 3%), Instagram follow karke (+3%) aur Google rating dekar (+3%). Total maximum 8% hai, bill ₹300+ hona chahiye. Billing par staff verify karega.</p></details>
+        <details><summary>Payment kasa karein?</summary><p>Cart ma UPI se pay kar sakte hain (GPay / PhonePe / Paytm) ya counter par bhi pay kar sakte hain.</p></details>
+        <details><summary>Veg aur non-veg alag dekh sakte hain?</summary><p>Haan. Menu ma Veg / Non-Veg filter hai aur har dish par hara ya laal nishan hai.</p></details>
+        <details><summary>Party ya bulk order?</summary><p>Birthday, family function ya bulk order ke liye WhatsApp par date aur guests ki sankhya bhejein.</p></details>
+      </div></div></section>
+
+  <section style="padding:10px 0 20px"><div class="wrap rv"><div class="cta"><h2>Bhookh lagi hai? 🍽️</h2><p>Menu kholiye, dish chuniye aur apne table se hi order kijiye.</p><a class="btn b-gold" href="#menu">🍽️ Order Now</a></div></div></section>
+
+  <section id="contact" style="padding-top:10px">
+    <div class="wrap rv">
+      <p class="kicker">Visit Us</p>
+      <h2 data-t="name"></h2>
+      
+      <div class="contact">
+        <div class="box">
+          <dl>
+            <div><dt>Address</dt><dd data-t="address"></dd></div>
+            <div><dt>Opening Hours</dt><dd data-t="hours"></dd></div>
+            <div><dt>Phone / WhatsApp</dt><dd><a data-tel data-t="phone" href="#"></a></dd></div>
+          </dl>
+          <div class="btns">
+            <a class="btn b-gold" data-tel href="#">📞 Call Now</a>
+            <a class="btn b-wa" href="#" data-wa="Hello! I would like to know more.">💬 WhatsApp</a>
+            <a class="btn b-line" id="dirlink" target="_blank" rel="noopener" href="#">🧭 Get Directions</a>
+            <a class="btn b-line" id="ratelink" target="_blank" rel="noopener" href="#">⭐ Rate us on Google</a>
+            <a class="btn b-line" data-ig href="#">📸 Instagram</a>
+            <a class="btn b-line" data-fb href="#">📘 Facebook</a>
+          </div>
+        </div>
+        <iframe id="mapframe" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map"></iframe>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <b data-t="name"></b>
+  <span data-t="address"></span><br><a data-ig href="#" style="color:var(--gold2)">Instagram</a> • <a data-fb href="#" style="color:var(--gold2)">Facebook</a>
+</footer>
+
+<div class="bar">
+  <a class="c" data-tel href="#">📞 Call</a>
+  <a class="i" data-ig href="#">📸 Follow</a>
+  <a class="w" href="#" data-wa="Hello! I would like to place an order.">💬 WhatsApp</a>
+</div>
+
+<button id="fab" type="button">🛒 <span id="fabtxt">Your order</span></button>
+
+<!-- Dish viewer -->
+<div id="modal" aria-hidden="true">
+  <div class="sheet" id="sheet">
+    <button class="x" id="mclose" aria-label="Close">×</button>
+    <div class="viewer" id="viewer">
+      <img id="spinimg" class="hide" alt="">
+      <model-viewer id="mv" class="hide" camera-controls auto-rotate shadow-intensity="1" alt="3D dish"></model-viewer>
+      <div class="world"><div class="plate3"></div><div class="shadow"></div><div class="solid" id="solid"></div></div>
+      <div class="vh">↔ Drag to rotate</div>
+    </div>
+    <div class="info">
+      <h3 id="mname"></h3>
+      <div class="tags" id="mtags"></div>
+      <p class="lead2" id="mdesc"></p>
+      <h4>Ingredients</h4><p id="ming"></p>
+      <h4>How it is made</h4><p id="mhow"></p>
+      <h4>Best with</h4><p id="mbest"></p>
+      <h4>Price</h4><p id="mrate"></p>
+      <div id="mopts"></div>
+      <div class="buy">
+        <div class="qty"><button id="mminus" type="button">−</button><span id="mqty">1</span><button id="mplus" type="button">+</button></div>
+        <button class="btn b-wa" id="madd" type="button">➕ Add to my order</button>
+      </div>
+      <a class="btn b-line" id="mphoto" target="_blank" rel="noopener" href="#" style="margin-top:12px;width:100%;justify-content:center">📷 See real photos of this dish</a>
+      <p class="phnote">Photos open in Google Images. Rights belong to their owners.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Cart -->
+<div id="drawer" aria-hidden="true">
+  <div class="dsheet">
+    <button class="x" id="dclose" aria-label="Close">×</button>
+    <div id="dmain">
+    <h3>🛒 Your Order</h3>
+    <div id="dlist"></div>
+    <div class="adv" id="adv"></div>
+    <b style="font-size:13px;color:var(--gold)">Kuch aur chahiye?</b>
+    <div class="quick" id="quick"></div>
+    <div id="bill"></div>
+    <div id="rwmini"></div>
+    <h4 class="stp">1 • Order kahan chahiye</h4>
+    <div class="seg" id="otype"><button class="on" data-t="Dine-in" type="button">🍽️ Dine-in</button><button data-t="Takeaway" type="button">🥡 Takeaway</button><button data-t="Delivery" id="dlvbtn" type="button">🛵 Home Delivery</button></div>
+    <select class="field" id="ctable"></select>
+    <div id="dlvbox" class="hide"><p class="wait" id="dlvinfo"></p>
+      <input class="field" id="caddr" placeholder="पूरा पता (गाँव / मोहल्ला, पहचान)">
+      <input class="field" id="dphone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर">
+      <button class="btn b-line" id="locbtn" type="button" style="margin-top:8px">📍 मेरी लोकेशन जोड़ें</button></div>
+    <details class="dd"><summary>✏️ Naam, phone ya note likhna hai? (optional)</summary>
+    <input class="field" id="cname" placeholder="Your name">
+    <input class="field" id="cphone" type="tel" inputmode="numeric" placeholder="Phone number">
+    <input class="field" id="cnote" placeholder="Notes – e.g. no onion, less oil">
+    </details>
+    <h4 class="stp">2 • Payment</h4>
+    <div class="seg" id="paymode"><button class="on" data-p="UPI" type="button">💳 Pay by UPI</button><button data-p="Counter" type="button">💵 Pay at counter</button></div>
+    <div class="buy" id="payrow" style="display:none"><a class="btn b-gold" id="paybtn" href="#">💳 Pay via UPI</a><button class="btn b-line" id="copyupi" type="button">Copy UPI ID</button></div>
+    <div id="qrbox" style="display:none;text-align:center;margin-top:14px"><div id="upiqr" style="display:inline-block;background:#fff;padding:10px;border-radius:14px"></div><div id="qrtxt" class="wait" style="margin-top:6px"></div></div>
+    <p class="wait" id="paynote"></p>
+    <p class="wait">Order WhatsApp par restaurant ko jayega. Final bill aur confirmation restaurant se milega.</p>
+    <div class="rateus"><b>Khana pasand aaya? 😋</b><div class="stars" id="stars"><button type="button" data-n="1">★</button><button type="button" data-n="2">★</button><button type="button" data-n="3">★</button><button type="button" data-n="4">★</button><button type="button" data-n="5">★</button></div><small>Star dabayein – Google par rating dene ka page khulega</small></div>
+    <div class="dfoot"><div><small>Total</small><b id="dtot">₹0</b></div><button class="btn b-wa" id="csend" type="button">✅ Place Order</button></div>
+    </div>
+    <div id="ddone" class="hide"><div class="big">✅</div><h3>Order bhej diya!</h3><p id="dmsg" class="wait"></p>
+      <div class="dn">
+        <button class="btn b-gold" id="dgame" type="button">🎮 Khana aane tak game khelo</button>
+        <a class="btn b-line" data-ig data-claim="insta" href="#">📸 Follow on Instagram</a>
+        <a class="btn b-line" data-claim="google" id="drate" target="_blank" rel="noopener" href="#">⭐ Google par rating dein</a>
+        <button class="btn b-line" id="dnew" type="button">➕ New Order</button>
+      </div>
+      <p class="wait">Game ka reward ya follow/rating ka discount billing par staff ko dikhayein (payment se pehle).</p></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+function boot(R,M){
+
+var S=R, rw=S.rw||{}, OFFER=S.offer||{dish:"",min:0,pct:0};
+var WA_NUMBER=waNum(S.whatsapp);
+var UPI_ID=S.upi||"", UPI_NAME=S.upiName||S.name;
+var GOOGLE_PLACE_ID="", GOOGLE_MAPS_URL=https(S.maps), INSTA_URL=https(S.instagram), FB_URL=https(S.facebook);
+var MAP_QUERY=(S.lat&&S.lng)?S.lat+","+S.lng:(S.name+", "+(S.address||""));
+var TABLES=+S.tables||0;
+var RW_TIERS=[[30,1],[60,2],[120,3]], INSTA_PCT=INSTA_URL?+rw.insta||0:0, GOOGLE_PCT=GOOGLE_MAPS_URL?+rw.google||0:0, RW_CAP=+rw.cap||0, RW_MIN=+rw.min||0;
+var PRICES={}, SOLD={}, ADDON={}, NODISC={}, PH={}, HALF={};
+var SKIPVAR={"Fresh Lime Soda / Water":1,"Masala Chai / Tea":1};
+var FLAV={"Ice Cream Sundae":["Vanilla","Chocolate","Butterscotch"],"Kulfi":["Malai","Mango","Pista"],"Lassi":["Sweet","Salted","Plain"]};
+var SPIN={}, MODELS={};
+function ph0(d){return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" data-i="'+d.id+'"><rect width="100" height="100" fill="#2a1d15"/><text x="50" y="66" font-size="46" text-anchor="middle">'+(d.e||"🍽️")+'</text></svg>')}
+var DISHES=M.items.map(function(x,i){
+  PRICES[x.n]=+x.p||0; HALF[x.n]=+x.h||0; if(x.sold)SOLD[x.n]=1; if(x.addon)ADDON[x.n]=1; if(x.addon||x.cat==="special")NODISC[x.n]=1;
+  return {key:x.id,phv:x.phv||0,addon:!!x.addon,id:i,cat:x.cat,e:x.e||"🍽️",n:x.n,veg:!!x.veg,t:x.t||"",sp:+x.sp||0,d:x.d||"",ing:x.ing||"",how:x.how||"",best:x.best||"",ph:x.phv?ph0(x):""};
+});
+if(OFFER.dish)NODISC[OFFER.dish]=1;
+var CATS=[["all","All"]].concat(M.cats.map(function(c){return [c.k,c.l]}));
+CATS=CATS.filter(function(c){return c[0]==="all"||DISHES.some(function(d){return d.cat===c[0]&&!d.addon})});
+var SPICE = ["Not spicy","Mild","Medium","Hot"];
+
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function safeGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function safeSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function byName(n){for(var i=0;i<DISHES.length;i++){if(DISHES[i].n===n)return DISHES[i]}return null}
+function openWA(text){window.open("https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(text),"_blank")}
+var toastT;
+function toast(t){var el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove("show")},1600)}
+
+/* ---------- bill, UPI pay, Google rating ---------- */
+function price(d){var p=PRICES[d.n];return (typeof p==="number")?p:null}
+function money(n){return "₹"+(Math.round(n*100)/100)}
+function reviewURL(){return GOOGLE_PLACE_ID?"https://search.google.com/local/writereview?placeid="+encodeURIComponent(GOOGLE_PLACE_ID):GOOGLE_MAPS_URL}
+function upiLink(t){return "upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn="+encodeURIComponent(UPI_NAME)+"&am="+t.toFixed(2)+"&cu=INR&tn="+encodeURIComponent("Order at "+S.name)}
+$("#paybtn").addEventListener("click",function(){toast("Payment ke baad Google par rating zaroor dein ⭐")});
+$("#copyupi").onclick=function(){try{navigator.clipboard.writeText(UPI_ID);toast("UPI ID copied")}catch(e){window.prompt("UPI ID:",UPI_ID)}};
+$("#stars").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var n=+b.dataset.n;$$("#stars button").forEach(function(x){x.classList.toggle("on",+x.dataset.n<=n)});claim("google");setTimeout(function(){window.open(reviewURL(),"_blank")},250)});
+$("#ratelink").href=reviewURL();
+(function(){
+  var sp=DISHES.filter(function(d){return d.cat==="special"||d.n===OFFER.dish}).slice(0,2), h="";
+  sp.forEach(function(d){var off=d.n===OFFER.dish&&OFFER.pct>0;
+    h+='<div class="offer tiltable"><span class="rib">'+(off?"OFFER":"SPECIAL")+'</span><div class="ico">'+(d.ph?'<img src="'+d.ph+'" alt="">':d.e)+'</div><h3>'+d.n+'</h3><div class="big">'+(off?OFFER.pct+'% OFF<small>min. bill ₹'+OFFER.min+'</small>':'₹'+PRICES[d.n])+'</div><ul><li>'+d.d+'</li></ul><button class="btn b-wa" data-dish="'+d.n+'">➕ Add</button></div>'});
+  if(RW_CAP>0)h+='<div class="offer tiltable"><span class="rib">REWARDS</span><div class="ico">🎁</div><h3>Daily Rewards</h3><div class="big">'+RW_CAP+'%<small>max</small></div><ul><li>Game खेलें, follow करें, rating दें</li></ul><a class="btn b-gold" href="#rewards">🎁 Rewards देखें</a></div>';
+  $("#offergrid").innerHTML=h; if(!h)$("#offers").classList.add("hide");
+  var o=byName(OFFER.dish); if(o&&OFFER.pct>0){var bd=$("#band");bd.innerHTML=o.n+': <b>'+OFFER.pct+'% OFF</b> on a minimum bill of ₹'+OFFER.min;bd.classList.remove("hide")}
+  var an=$("#ann");an.textContent=S.banner||"";an.classList.toggle("hide",!S.banner);
+})();
+
+/* ---------- map ---------- */
+$("#mapframe").src = "https://www.google.com/maps?q="+encodeURIComponent(MAP_QUERY)+"&output=embed";
+$("#dirlink").href = "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(MAP_QUERY);
+
+/* ---------- hero floaters ---------- */
+(function(){
+  var em=["🍕","🍔","🍜","🍛","🍗","🥟","🍦","🥤","🌶️","🧀","🍟","🥘","🍢","🍨"], box=$("#floaters"), h="";
+  for(var i=0;i<16;i++){
+    var s=44+Math.random()*40;
+    h+='<span style="left:'+(Math.random()*96)+'%;top:'+(Math.random()*92)+'%;--s:'+s+'px;--o:'+(.15+Math.random()*.3).toFixed(2)+';--b:'+(Math.random()>.6?2:0)+'px;--d:'+(7+Math.random()*8).toFixed(1)+'s;--dl:'+(-Math.random()*8).toFixed(1)+'s">'+'<img alt="" src="'+(DISHES[(i*5+3)%DISHES.length].ph||ph0(DISHES[(i*5+3)%DISHES.length]))+'">'+'</span>';
+  }
+  box.innerHTML=h;
+})();
+
+/* ---------- hero 3D tilt ---------- */
+(function(){
+  var hero=$("#top"), hin=$("#heroIn");
+  hero.addEventListener("pointermove",function(e){
+    var r=hero.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+    hin.style.setProperty("--ry",(x*10).toFixed(1)+"deg");
+    hin.style.setProperty("--rx",(-y*8).toFixed(1)+"deg");
+  });
+  hero.addEventListener("pointerleave",function(){hin.style.setProperty("--ry","0deg");hin.style.setProperty("--rx","0deg")});
+})();
+
+/* ---------- hero 3D ring ---------- */
+(function(){
+  var fixed=["Mutton Thali","Chicken Biryani","Paneer Tikka","Veg Momos (Steamed / Fried)","Cheese Pizza","Chicken Chowmein","Butter Chicken","Gulab Jamun"].filter(function(n){return byName(n)});
+  var names=fixed.length===8?fixed:DISHES.filter(function(d){return d.ph&&!d.addon}).filter(function(d,i,a){return i%Math.max(1,Math.floor(a.length/8))===0}).slice(0,8).map(function(d){return d.n});
+  var h="";
+  if(names.length<8)$("#stage").classList.add("hide");
+  names.forEach(function(n,i){var d=byName(n); if(!d) return; h+='<div class="rc" data-id="'+d.id+'" style="--i:'+i+'"><img class="rp" alt="" src="'+d.ph+'"><b>'+d.n.replace(/ \(.*\)/,"")+'</b></div>'});
+  $("#ring").innerHTML=h;
+  $("#ring").addEventListener("click",function(e){var c=e.target.closest(".rc");if(c)openModal(+c.dataset.id)});
+})();
+
+/* ---------- menu render ---------- */
+var state={cat:"all",diet:"all",q:""};
+var grid=$("#grid");
+$("#tabs").innerHTML=CATS.map(function(c,i){return '<button class="tab'+(i===0?' active':'')+'" data-cat="'+c[0]+'">'+c[1]+'</button>'}).join("");
+grid.innerHTML=DISHES.filter(function(d){return !d.addon}).map(function(d){
+  return '<article class="card" data-id="'+d.id+'" data-cat="'+d.cat+'" data-veg="'+(d.veg?'veg':'nv')+'" data-s="'+(d.n+' '+d.d+' '+d.ing).toLowerCase().replace(/"/g,"")+'">'+
+    (d.ph?'<div class="pimg"><img loading="lazy" decoding="async" alt="'+d.n.replace(/"/g,"")+'" src="'+d.ph+'"></div>':'<div class="stage3"><span class="e">'+d.e+'</span></div>')+
+    '<h3><span class="dot'+(d.veg?'':' nv')+'"></span>'+d.n+'</h3>'+
+    '<p class="d">'+d.d+'</p>'+
+    '<div class="tags"><span>🌶 '+SPICE[d.sp]+'</span>'+(hasHalf(d)?'<span>Half / Full</span>':'')+'</div>'+
+    '<div class="row"><span class="rate">'+priceLabel(d)+'</span><button class="add" data-add="'+d.id+'" type="button">+ Add</button></div></article>';
+}).join("");
+
+function applyFilters(){
+  var n=0;
+  $$(".card",grid).forEach(function(el){
+    var ok=(state.cat==="all"||el.dataset.cat===state.cat)&&(state.diet==="all"||el.dataset.veg===state.diet)&&(!state.q||el.dataset.s.indexOf(state.q)>-1);
+    el.classList.toggle("hide",!ok); if(ok)n++;
+  });
+  $("#count").textContent=n+" dish"+(n===1?"":"es");
+  $("#empty").classList.toggle("hide",n>0);
+}
+$("#tabs").addEventListener("click",function(e){var t=e.target.closest(".tab");if(!t)return;$$(".tab").forEach(function(x){x.classList.remove("active")});t.classList.add("active");state.cat=t.dataset.cat;applyFilters()});
+$("#diet").addEventListener("click",function(e){var c=e.target.closest(".chip");if(!c)return;$$(".chip").forEach(function(x){x.classList.remove("active")});c.classList.add("active");state.diet=c.dataset.diet;applyFilters()});
+$("#search").addEventListener("input",function(e){state.q=e.target.value.trim().toLowerCase();applyFilters()});
+applyFilters();
+
+/* ---------- 3D tilt (cards + offers) ---------- */
+function tiltOn(el,e){
+  var r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+  el.style.transform="perspective(700px) rotateX("+(-y*14).toFixed(1)+"deg) rotateY("+(x*16).toFixed(1)+"deg) scale(1.03)";
+  el.classList.add("tilting");
+}
+function tiltOff(el){el.style.transform="";el.classList.remove("tilting")}
+document.addEventListener("pointermove",function(e){
+  var el=e.target.closest&&e.target.closest(".card,.tiltable");
+  if(!el) return;
+  if(e.pointerType==="touch") return;
+  tiltOn(el,e);
+});
+document.addEventListener("pointerout",function(e){
+  var el=e.target.closest&&e.target.closest(".card,.tiltable");
+  if(el && !el.contains(e.relatedTarget)) tiltOff(el);
+});
+document.addEventListener("pointerdown",function(e){
+  if(e.pointerType!=="touch") return;
+  var el=e.target.closest&&e.target.closest(".card,.tiltable"); if(el) tiltOn(el,e);
+});
+["pointerup","pointercancel"].forEach(function(ev){document.addEventListener(ev,function(){$$(".tilting").forEach(tiltOff)})});
+
+/* animate only visible cards (battery friendly) */
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(en){en.target.classList.toggle("anim",en.isIntersecting)})},{rootMargin:"60px"});
+  $$(".card",grid).forEach(function(c){io.observe(c)});
+  var rvio=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");rvio.unobserve(en.target)}})},{threshold:.08});
+  $$(".rv").forEach(function(c){rvio.observe(c)});
+}else{$$(".rv").forEach(function(c){c.classList.add("in")});$$(".card",grid).forEach(function(c){c.classList.add("anim")})}
+
+/* ---------- 3D dish viewer ---------- */
+var modal=$("#modal"), solid=$("#solid"), cur=null, ang=20, drag=false, lastX=0, mq=1, running=false;
+function buildSolid(emoji,ph){
+  var h="", L=9;
+  if(ph){L=7;for(var q=0;q<L;q++){h+='<img class="pl" alt="" src="'+ph+'" style="transform:translateZ('+((q-(L-1)/2)*3.4).toFixed(1)+'px);filter:brightness('+(.35+.65*q/(L-1)).toFixed(2)+')">'}solid.innerHTML=h;solid.classList.add("isph");$("#viewer").classList.add("hasph");return}
+  solid.classList.remove("isph");$("#viewer").classList.remove("hasph");
+  for(var k=0;k<L;k++){
+    h+='<span style="transform:translateZ('+((k-(L-1)/2)*3.2).toFixed(1)+'px);filter:brightness('+(.45+.55*k/(L-1)).toFixed(2)+')">'+emoji+'</span>';
+  }
+  solid.innerHTML=h;
+}
+function spinLoop(){
+  if(!modal.classList.contains("open")){running=false;return}
+  if(!drag) ang+=0.9;
+  solid.style.transform="rotateY("+ang+"deg)";if(window._sp)setFrame();
+  requestAnimationFrame(spinLoop);
+}
+function setFrame(){var s=window._sp;if(!s)return;var i=(((Math.floor(ang/(360/s.n)))%s.n)+s.n)%s.n+1;$("#spinimg").src=s.dir+i+"."+(s.ext||"jpg")}
+function setMode(d){var v=$("#viewer"),im=$("#spinimg"),mv=$("#mv");window._sp=null;v.classList.remove("sp","mv");im.classList.add("hide");mv.classList.add("hide");
+  if(MODELS[d.n]){mv.setAttribute("src",MODELS[d.n]);mv.classList.remove("hide");v.classList.add("mv")}
+  else if(SPIN[d.n]){var s=SPIN[d.n];window._sp=s;for(var i=1;i<=s.n;i++){(new Image()).src=s.dir+i+"."+(s.ext||"jpg")}
+    im.onerror=function(){window._sp=null;v.classList.remove("sp");im.classList.add("hide")};im.classList.remove("hide");v.classList.add("sp");setFrame()}}
+function openModal(id){
+  cur=DISHES[id]; mq=1; $("#mqty").textContent=1;
+  buildSolid(cur.e,cur.ph);setMode(cur);
+  $("#mname").innerHTML='<span class="dot'+(cur.veg?'':' nv')+'"></span>'+cur.n;
+  $("#mtags").innerHTML='<span>🌶 '+SPICE[cur.sp]+'</span><span>'+(cur.veg?'Vegetarian':'Non-vegetarian')+'</span>';
+  $("#mdesc").textContent=cur.d; $("#ming").textContent=cur.ing; $("#mhow").textContent=cur.how; $("#mbest").textContent=cur.best;
+  buildOpts(cur);
+  $("#mphoto").style.display=cur.ph?"none":"";$(".phnote").style.display=cur.ph?"none":"";$("#mphoto").href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(cur.n+" Indian restaurant food photography plated dish");
+  modal.classList.add("open"); modal.setAttribute("aria-hidden","false"); document.body.classList.add("lock"); $("#sheet").scrollTop=0;
+  if(!running){running=true;requestAnimationFrame(spinLoop)}
+}
+function closeModal(){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");if(!$("#drawer").classList.contains("open"))document.body.classList.remove("lock")}
+$("#mclose").onclick=closeModal;
+modal.addEventListener("click",function(e){if(e.target===modal)closeModal()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeModal();closeDrawer()}});
+(function(){
+  var v=$("#viewer");
+  v.addEventListener("pointerdown",function(e){if(v.classList.contains("mv"))return;drag=true;lastX=e.clientX;try{v.setPointerCapture(e.pointerId)}catch(x){}});
+  v.addEventListener("pointermove",function(e){if(!drag)return;ang+=(e.clientX-lastX)*.9;lastX=e.clientX});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){v.addEventListener(ev,function(){drag=false})});
+})();
+$("#mminus").onclick=function(){mq=Math.max(1,mq-1);$("#mqty").textContent=mq};
+$("#mplus").onclick=function(){mq=Math.min(20,mq+1);$("#mqty").textContent=mq};
+$("#madd").onclick=function(){addToCart(cur.id,mq);closeModal()};
+
+grid.addEventListener("click",function(e){
+  var a=e.target.closest("[data-add]");
+  if(a){e.stopPropagation();addToCart(+a.dataset.add,1);return}
+  var c=e.target.closest(".card"); if(c) openModal(+c.dataset.id);
+});
+
+/* ---------- table QR (?table=5) ---------- */
+var TBL=0;
+(function(){
+  var m=location.search.match(/[?&]t(?:able)?=(\d+)/i),n=m?+m[1]:0,now=Date.now();
+  if(n>=1&&n<=TABLES){TBL=n;safeSet("tbl:"+SLUG,n+"|"+now)}
+  else{var s=(safeGet("tbl:"+SLUG)||"").split("|");if(+s[0]>=1&&now-(+s[1])<4*36e5)TBL=+s[0]}
+  if(TBL){var b=$("#tbadge");b.textContent="📍 You are at Table "+TBL;b.classList.remove("hide")}
+})();
+$$("[data-ig]").forEach(function(a){a.href=INSTA_URL;a.target="_blank";a.rel="noopener"});
+$$("[data-fb]").forEach(function(a){a.href=FB_URL;a.target="_blank";a.rel="noopener"});
+(function(){var h="",L=DISHES.filter(function(d){return d.ph});for(var r=0;r<2;r++)L.forEach(function(d){h+='<img alt="" loading="lazy" src="'+d.ph+'">'});$("#mq").innerHTML=h})();
+
+/* ---------- rewards ---------- */
+function rwLoad(){var s=null;try{s=JSON.parse(safeGet("rw:"+SLUG))}catch(e){}var t=new Date().toDateString();return(s&&s.d===t)?s:{d:t,g:0,gs:0,i:0,r:0,c:String(1000+Math.floor(Math.random()*9000))}}
+var RW=rwLoad();
+function rwSave(){safeSet("rw:"+SLUG,JSON.stringify(RW))}
+function rwTotal(){return Math.min(RW_CAP,RW.g+(RW.i?INSTA_PCT:0)+(RW.r?GOOGLE_PCT:0))}
+function rwText(){var p=["Code AR-"+RW.c];if(RW.g)p.push("Game "+RW.g+"% ("+RW.gs+"s)");if(RW.i)p.push("Instagram "+INSTA_PCT+"%");if(RW.r)p.push("Google "+GOOGLE_PCT+"%");return p.join(" + ")}
+window.gameDone=function(sec){
+  var p=0;RW_TIERS.forEach(function(t){if(sec>=t[0])p=t[1]});
+  var add=p?" 🎁 "+sec+" sec = "+p+"% discount"+(p>RW.g?" unlocked!":" (aaj ka best "+RW.g+"%)"):" Reward ke liye kam se kam 30 sec bachiye.";
+  if(p>RW.g){RW.g=p;RW.gs=sec;rwSave()}
+  $("#gmsg").textContent+=add;renderRW();
+};
+function claim(k){if(k==="insta"&&!RW.i)RW.i=1;else if(k==="google"&&!RW.r)RW.r=1;else return;rwSave();renderRW();toast("🎉 Reward unlocked – billing par staff verify karenge")}
+document.addEventListener("click",function(e){var a=e.target.closest("[data-claim]");if(a)claim(a.dataset.claim)});
+function renderRW(){
+  function c(ok,ico,t,big,sm,btn){return '<div class="rw'+(ok?' ok':'')+'"><div style="font-size:34px">'+ico+'</div><b>'+t+'</b><div class="pct">'+big+'</div><small>'+sm+'</small>'+btn+'</div>'}
+  $("#rwgrid").innerHTML=
+    c(RW.g,"🎮","Game Reward",RW.g?RW.g+"%":"up to "+RW_TIERS[RW_TIERS.length-1][1]+"%",RW.g?"Aaj ka best: "+RW.gs+" sec":"Jitni der bachoge, utna discount",'<a class="btn b-gold" href="#play">▶ Play Now</a>')+
+    (INSTA_PCT?c(RW.i,"📸","Instagram Follow","+"+INSTA_PCT+"%",RW.i?"Unlocked ✔ (staff verify karega)":"Instagram par follow karein",RW.i?"":'<a class="btn b-gold" data-claim="insta" target="_blank" rel="noopener" href="'+INSTA_URL+'">Follow Now</a>'):"")+
+    (GOOGLE_PCT?c(RW.r,"⭐","Google Rating","+"+GOOGLE_PCT+"%",RW.r?"Unlocked ✔ (staff verify karega)":"Google par rating dein",RW.r?"":'<a class="btn b-gold" data-claim="google" target="_blank" rel="noopener" href="'+reviewURL()+'">Rate Now</a>'):"");
+  var P1=$("#pol1");if(P1){P1.textContent="Game: jitni der bachoge utna zyada discount – "+RW_TIERS.map(function(t){return t[0]+" sec = "+t[1]+"%"}).join(", ")+".";$("#pol2").textContent="Instagram follow = +"+INSTA_PCT+"%, Google rating = +"+GOOGLE_PCT+"%. Billing par staff aapki screen dekhkar verify karega.";$("#pol3").textContent="Total reward maximum "+RW_CAP+"%, aur bill kam se kam ₹"+RW_MIN+" hona chahiye.";$("#igbtn").innerHTML="📸 Follow &amp; Get "+INSTA_PCT+"% OFF"}
+  
+  var tk=$("#rwticket");if(tk)tk.innerHTML=rwTotal()?'<div class="tk">🎟️ Aaj ka reward ticket<b>'+rwTotal()+'% OFF • AR-'+RW.c+'</b><small style="color:var(--muted)">Billing par staff ko dikhayein • sirf aaj • bill ₹'+RW_MIN+'+</small></div>':"";
+  $("#rwtot").textContent="Aaj ka total reward: "+rwTotal()+"% (max "+RW_CAP+"%)";
+  var rm=$("#rwmini");if(rm)rm.innerHTML=rwTotal()?"🎁 Rewards: "+rwText()+" = <b>"+rwTotal()+"% OFF</b> (₹"+RW_MIN+"+ bill par)":'🎁 Game khelo, Instagram follow karo ya Google rating do – bill par discount pao. <a href="#rewards" id="rwgo" style="text-decoration:underline">Rewards dekhein</a>';
+}
+
+/* ---------- options (spice / half-full / choice / extras) ---------- */
+function hasHalf(d){return HALF[d.n]>0}
+function halfP(d){return HALF[d.n]}
+function priceLabel(d){var p=PRICES[d.n];return(hasHalf(d)?"₹"+halfP(d)+" / ":"₹")+p+(d.n===OFFER.dish&&OFFER.pct>0?" • "+OFFER.pct+"% OFF":"")}
+function extrasOf(d){var e=[];if(d.cat==="fast"&&!/Fries|Maggi|Nuggets|Wings/.test(d.n))e.push(["Extra Cheese",30]);if(d.cat==="rice"&&/Biryani/.test(d.n))e.push(["Raita",30]);if(d.cat==="bread")e.push(["Extra Butter",10]);return e}
+function groups(d){
+  var g=[],m,v;
+  if(hasHalf(d))g.push({k:"por",l:"Portion",v:["Half","Full"],def:"Full"});
+  if(FLAV[d.n])g.push({k:"fl",l:"Flavour",v:FLAV[d.n],def:FLAV[d.n][0]});
+  else if(!SKIPVAR[d.n]){m=d.n.match(/\(([^)]*\/[^)]*)\)/);v=m?m[1].split("/"):(d.n.indexOf(" / ")>0?d.n.split(" / "):null);
+    if(v){v=v.map(function(s){return s.trim()});g.push({k:"var",l:"Choose",v:v,def:v[0]})}}
+  if(d.sp>=1&&["dessert","drinks","bread","snacks"].indexOf(d.cat)<0)g.push({k:"sp",l:"Spice",v:["Less Spicy","Medium","Extra Spicy"],def:"Medium"});
+  return g;
+}
+function defOpts(d){var o={};groups(d).forEach(function(g){o[g.k]=g.def});return o}
+function unit(d,o,ex){var p=PRICES[d.n]||0;if(o.por==="Half")p=halfP(d);extrasOf(d).forEach(function(x){if((ex||[]).indexOf(x[0])>-1)p+=x[1]});return p}
+var mo={},mex=[];
+function buildOpts(d){
+  var h="";mo=defOpts(d);mex=[];
+  groups(d).forEach(function(g){h+='<div class="og"><b>'+g.l+'</b><div class="seg" data-k="'+g.k+'">'+g.v.map(function(x){return '<button type="button" data-v="'+x+'"'+(x===g.def?' class="on"':'')+'>'+x+(g.k==="por"?" · "+money(x==="Half"?halfP(d):PRICES[d.n]):"")+'</button>'}).join("")+'</div></div>'});
+  var ex=extrasOf(d);if(ex.length)h+='<div class="og"><b>Add extra</b><div class="seg">'+ex.map(function(x){return '<button type="button" data-x="'+x[0]+'">+ '+x[0]+' ₹'+x[1]+'</button>'}).join("")+'</div></div>';
+  $("#mopts").innerHTML=h;updModal();
+}
+function updModal(){var u=unit(cur,mo,mex);$("#mrate").textContent=money(u)+" each"+(mq>1?" • "+money(u*mq)+" total":"");$("#madd").textContent="➕ Add • "+money(u*mq)}
+$("#mopts").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.x){var i=mex.indexOf(b.dataset.x);if(i<0)mex.push(b.dataset.x);else mex.splice(i,1);b.classList.toggle("on")}
+  else{$$("button",b.parentNode).forEach(function(x){x.classList.remove("on")});b.classList.add("on");mo[b.parentNode.dataset.k]=b.dataset.v}
+  updModal();
+});
+$("#mminus").onclick=function(){mq=Math.max(1,mq-1);$("#mqty").textContent=mq;updModal()};
+$("#mplus").onclick=function(){mq=Math.min(20,mq+1);$("#mqty").textContent=mq;updModal()};
+$("#madd").onclick=function(){addLine(cur.id,mq,mo,mex);closeModal()};
+
+/* ---------- cart ---------- */
+var cart=[], otype="Dine-in", paymode="UPI";
+function addLine(id,q,o,ex){
+  if(SOLD[DISHES[id].n]){toast("Sorry, ye dish abhi available nahi hai");return}
+  var d=DISHES[id],k=id+JSON.stringify(o)+ex.join(),f=false;
+  cart.forEach(function(l){if(l.k===k){l.q=Math.min(30,l.q+q);f=true}});
+  if(!f)cart.push({k:k,id:id,q:q,o:o,ex:ex.slice()});
+  updateFab();toast("✓ "+d.n+hint(d));
+}
+function addOrOpen(id){var d=DISHES[id];if(SOLD[d.n]){toast("Sorry, ye dish abhi available nahi hai");return}if(groups(d).length||extrasOf(d).length)openModal(id);else addLine(id,1,{},[])}
+function lineOpt(l){var p=[];for(var k in l.o)p.push(l.o[k]);p=p.concat(l.ex);return p.length?" ["+p.join(", ")+"]":""}
+function cartCount(){var n=0;cart.forEach(function(l){n+=l.q});return n}
+function updateFab(){refreshBadges();var n=cartCount(),f=$("#fab");f.classList.toggle("show",n>0);if(!n)return;$("#fabtxt").textContent="View order • "+n+" item"+(n>1?"s":"")+" • "+money(bill().total)}
+function bill(){
+  var sub=0,elig=0,hd=0;
+  cart.forEach(function(l){var d=DISHES[l.id],t=unit(d,l.o,l.ex)*l.q;sub+=t;if(d.n===OFFER.dish)hd+=t;else if(!NODISC[d.n])elig+=t});
+  var od=(hd&&sub>=OFFER.min)?Math.round(hd*OFFER.pct/100):0,pct=sub>=RW_MIN?rwTotal():0,rd=Math.round(elig*pct/100);
+  var fee=otype==="Delivery"&&sub?+DL.fee||0:0;
+  return {sub:sub,od:od,pct:pct,rd:rd,fee:fee,total:sub-od-rd+fee};
+}
+var QUICK=DISHES.filter(function(d){return d.addon||d.cat==="bread"||d.cat==="drinks"}).slice(0,6).map(function(d){return d.n});
+function renderCart(){
+  var h="";
+  cart.forEach(function(l,i){var d=DISHES[l.id],o=lineOpt(l).replace(/^ \[|\]$/g,"");
+    h+='<div class="li"><div class="n">'+(d.ph?'<img class="th" src="'+d.ph+'" alt="">':'<span class="th e">'+d.e+'</span>')+d.n+'<small>'+(o?o+" • ":"")+money(unit(d,l.o,l.ex))+' each</small></div><div class="qty"><button data-m="'+i+'" type="button">−</button><span>'+l.q+'</span><button data-p="'+i+'" type="button">+</button></div></div>'});
+  $("#dlist").innerHTML=h||'<p class="empty">Your order is empty. Add dishes from the menu.</p>';
+  $("#quick").innerHTML=QUICK.map(function(n){var d=byName(n);return d?'<button class="chip" data-q="'+d.id+'" type="button">+ '+d.e+' '+n.replace(/ \(.*\)/,"")+' '+money(PRICES[n])+'</button>':''}).join("");
+  $("#ctable").value=TBL||$("#ctable").value;
+  $("#dlvbox").classList.toggle("hide",otype!=="Delivery");
+  $("#ctable").style.display=otype==="Dine-in"?"":"none";
+  renderAdvice();renderRW();renderBill();
+}
+function renderBill(){
+  var b=bill(),h="";
+  h+='<div class="br"><span>Subtotal</span><span>'+money(b.sub)+'</span></div>';
+  if(b.od)h+='<div class="br off"><span>'+OFFER.dish+' '+OFFER.pct+'% OFF</span><span>− '+money(b.od)+'</span></div>';
+  if(b.rd)h+='<div class="br off"><span>🎁 Rewards '+b.pct+'%</span><span>− '+money(b.rd)+'</span></div>';
+  else if(rwTotal()&&b.sub<RW_MIN)h+='<small class="bn">Reward ke liye bill ₹'+RW_MIN+' ya zyada hona chahiye.</small>';
+  if(b.fee)h+='<div class="br"><span>🛵 Delivery charge</span><span>'+money(b.fee)+'</span></div>';
+  h+='<div class="br tot"><span>Total Bill</span><span>'+money(b.total)+'</span></div>';
+  $("#bill").innerHTML=h;$("#dtot").textContent=money(b.total);
+  var up=paymode==="UPI"&&b.total>0&&UPI_ID;
+  $("#payrow").style.display=up?"":"none";$("#qrbox").style.display=up?"":"none";
+  if(up){$("#paybtn").href=upiLink(b.total);drawQR(upiLink(b.total));$("#qrtxt").textContent="Ya QR scan karke "+money(b.total)+" pay karein"}
+  $("#paynote").textContent=paymode==="UPI"?"Pay dabate hi UPI app khulega. Payment ke baad Place Order dabayein aur screenshot staff ko dikhayein.":"Payment counter par karein.";
+}
+function openDrawer(){$("#dmain").classList.remove("hide");$("#ddone").classList.add("hide");renderCart();$("#drawer").classList.add("open");document.body.classList.add("lock")}
+function closeDrawer(){$("#drawer").classList.remove("open");if(!modal.classList.contains("open"))document.body.classList.remove("lock")}
+$("#fab").onclick=openDrawer;$("#dclose").onclick=closeDrawer;
+$("#drawer").addEventListener("click",function(e){
+  if(e.target.id==="drawer")return closeDrawer();
+  if(e.target.id==="rwgo"){closeDrawer();return}
+  var m=e.target.closest("[data-m]"),p=e.target.closest("[data-p]"),q=e.target.closest("[data-q]");
+  if(m){var i=+m.dataset.m;cart[i].q--;if(cart[i].q<=0)cart.splice(i,1);renderCart();updateFab();if(!cart.length)closeDrawer()}
+  if(p){var j=+p.dataset.p;cart[j].q=Math.min(30,cart[j].q+1);renderCart();updateFab()}
+  if(q){var d=DISHES[+q.dataset.q];addLine(d.id,1,defOpts(d),[]);renderCart()}
+});
+$("#otype").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;$$("#otype button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");otype=b.dataset.t;renderCart()});
+$("#paymode").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;$$("#paymode button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");paymode=b.dataset.p;renderBill()});
+$("#csend").onclick=function(){
+  if(!cart.length)return;
+  if(!WA_NUMBER){toast("Restaurant का WhatsApp नंबर अभी नहीं जुड़ा है");return}
+  var tb=$("#ctable").value,b=bill(),dl=otype==="Delivery";
+  if(otype==="Dine-in"&&TABLES&&!tb){toast("Pehle apna table number chunein");return}
+  var nm=$("#cname").value.trim(),ph=(dl?$("#dphone").value:$("#cphone").value).trim(),nt=$("#cnote").value.trim(),ad=dl?$("#caddr").value.trim():"";
+  if(dl){
+    if(!ad){toast("पूरा पता लिखें");return}
+    if(ph.replace(/\D/g,"").length<10){toast("सही मोबाइल नंबर लिखें");return}
+    if(b.sub<(+DL.min||0)){toast("Delivery के लिए कम से कम ₹"+DL.min+" का ऑर्डर करें");return}
+    if(far()){toast("आपका पता "+DL.km+" km से दूर है, अभी delivery नहीं हो सकती");return}
+  }
+  var id="OR"+String(Date.now()%100000), where=dl?"🛵 *HOME DELIVERY*":otype==="Takeaway"?"🥡 *TAKEAWAY*":"🍽️ *"+(tb?"TABLE "+tb:"DINE-IN")+"*";
+  var L=cart.map(function(l,i){var d=DISHES[l.id];return(i+1)+") "+l.q+" × "+d.n+lineOpt(l)+" – "+money(unit(d,l.o,l.ex)*l.q)}).join("\n");
+  var map=dl&&LOC?"https://maps.google.com/?q="+LOC.lat.toFixed(6)+","+LOC.lng.toFixed(6):"";
+  var m="🧾 *NEW ORDER #"+id+"*\n"+where+"\n"+(nm?"Name: "+nm+"\n":"")+(ph?"Phone: "+ph+"\n":"")+(ad?"Address: "+ad+"\n":"")+(map?"Location: "+map+"\n":"")+"\n"+L+"\n\nSubtotal: "+money(b.sub);
+  if(b.od)m+="\n"+OFFER.dish+" "+OFFER.pct+"% OFF: −"+money(b.od);
+  if(b.rd)m+="\nReward "+b.pct+"%: −"+money(b.rd)+" (verify: "+rwText()+")";
+  if(b.fee)m+="\nDelivery: "+money(b.fee);
+  m+="\n*TOTAL: "+money(b.total)+"*\nPayment: "+(paymode==="UPI"&&UPI_ID?"UPI (screenshot दिखाएँगे)":dl?"Cash on delivery":"Counter par")+(nt?"\nNotes: "+nt:"");
+  sendKitchen({id:id,type:otype,table:otype==="Dine-in"?+tb||0:0,name:nm.slice(0,60),phone:ph.slice(0,20),addr:(ad+(map?" "+map:"")).slice(0,300),note:nt.slice(0,200),pay:paymode,total:b.total,items:L.slice(0,3000)});
+  openWA(m);
+  $("#dmsg").textContent="Order #"+id+" WhatsApp खुलने पर Send ज़रूर दबाएँ। WhatsApp नहीं खुला तो दोबारा Place Order दबाएँ।";
+  $("#dmain").classList.add("hide");$("#ddone").classList.remove("hide");
+};
+$("#dnew").onclick=function(){cart=[];updateFab();$("#cnote").value="";closeDrawer()};
+document.querySelectorAll("[data-dish]").forEach(function(b){b.addEventListener("click",function(){var d=byName(b.dataset.dish);if(d)addOrOpen(d.id)})});
+grid.addEventListener("click",function(e){var a=e.target.closest("[data-add]");if(a){e.stopImmediatePropagation();quickAdd(+a.dataset.add)}},true);
+renderRW();
+
+
+function hint(d){if(d.cat==="punjabi"||d.cat==="nonveg"||d.cat==="special")return " • Roti ya Naan bhi add karein?";if(d.cat==="rice")return " • Raita ke saath best!";if(d.cat==="tandoor")return " • Butter Naan ke saath mast!";if(d.cat==="chinese"||d.cat==="fast")return " • Cold drink add karein?";return ""}
+function quickAdd(id){var d=DISHES[id];addLine(id,1,defOpts(d),[])}
+function refreshBadges(){var c={};cart.forEach(function(l){c[l.id]=(c[l.id]||0)+l.q});$$(".card").forEach(function(el){var id=+el.dataset.id,b=el.querySelector(".add");if(!b||SOLD[DISHES[id].n])return;b.textContent=c[id]?"✓ "+c[id]+" • +":"+ Add";b.classList.toggle("in",!!c[id])})}
+function tipBtn(n){var d=byName(n);return d?'<button type="button" data-q="'+d.id+'">+ '+n.replace(/ \(.*\)/,"")+' '+money(PRICES[n])+'</button>':""}
+function renderAdvice(){
+  var el=$("#adv");if(!cart.length){el.innerHTML="";return}
+  var c={},b=bill(),T=[],handi=false;
+  cart.forEach(function(l){var d=DISHES[l.id];c[d.cat]=1;if(d.n===OFFER.dish)handi=true;if(/Roti|Naan|Paratha|Kulcha/.test(d.n))c.bread=1});
+  if((c.punjabi||c.nonveg)&&!c.bread)T.push(["🫓 Curry ke saath roti ya naan zaroor lein.",tipBtn("Tandoori Roti")+tipBtn("Butter Naan")]);
+  if(handi&&b.sub<OFFER.min)T.push(["🍲 "+OFFER.dish+" par "+OFFER.pct+"% OFF ke liye ₹"+(OFFER.min-b.sub)+" ka aur order karein.",""]);
+  if(rwTotal()>0&&b.sub<RW_MIN)T.push(["🎁 ₹"+(RW_MIN-b.sub)+" aur add karein – tab aapka "+rwTotal()+"% reward lagega.",""]);
+  if(!c.drinks)T.push(["🥤 Khane ke saath kuch thanda?",tipBtn("Lassi")+tipBtn("Cold Drinks (Cola / Orange / Lemon)")]);
+  if(b.sub>=200&&!c.dessert)T.push(["🍮 Meetha khana na bhoolein.",tipBtn("Gulab Jamun")]);
+  el.innerHTML=T.slice(0,3).map(function(t){return '<div class="t">'+t[0]+(t[1]?'<div>'+t[1]+'</div>':'')+'</div>'}).join("");
+}
+$("#dgame").onclick=function(){closeDrawer();setTimeout(function(){var s=$("#play");s&&s.scrollIntoView({behavior:"smooth"})},150)};
+$("#drate").href=reviewURL();
+window.addEventListener("scroll",function(){var h=document.documentElement,p=$("#prog");p.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100||0)+"%"},{passive:true});
+refreshBadges();
+function addToCart(id,n){addLine(id,n,defOpts(DISHES[id]),[])}
+
+/* ---------- delivery, UPI QR, shop details ---------- */
+var BEST={"Mutton Thali":"⭐ Bestseller","Chicken Biryani":"🔥 Popular","Butter Chicken":"🔥 Popular","Paneer Butter Masala":"⭐ Chef's Pick","Litti Chokha":"🌾 Local Favourite","Chole Bhature":"🔥 Popular","Veg Momos (Steamed / Fried)":"🔥 Popular","Cheese Pizza":"🔥 Popular"};
+$$(".card").forEach(function(el){var d=DISHES[+el.dataset.id],p=el.querySelector(".pimg");if(BEST[d.n]&&p)p.insertAdjacentHTML("afterbegin",'<span class="bs">'+BEST[d.n]+'</span>')});
+var DL=S.delivery||{}, LOC=null;
+function km(){if(!LOC||!S.lat||!S.lng)return null;var r=Math.PI/180,a=Math.pow(Math.sin((LOC.lat-S.lat)*r/2),2)+Math.cos(S.lat*r)*Math.cos(LOC.lat*r)*Math.pow(Math.sin((LOC.lng-S.lng)*r/2),2);return 12742*Math.asin(Math.sqrt(a))}
+function far(){var k=km();return k!==null&&+DL.km>0&&k>+DL.km}
+function drawQR(t){var el=$("#upiqr");el.innerHTML="";if(window.QRCode)new QRCode(el,{text:t,width:190,height:190})}
+if(!DL.on)$("#dlvbtn").classList.add("hide");
+$("#dlvinfo").textContent="🛵 "+[DL.km?DL.km+" km तक":"",DL.fee?"charge ₹"+DL.fee:"free delivery",DL.min?"कम से कम ₹"+DL.min:""].filter(Boolean).join(" • ");
+$("#locbtn").onclick=function(){var b=this;if(!navigator.geolocation){toast("लोकेशन नहीं मिल रही");return}b.textContent="लोकेशन ले रहे हैं…";
+  navigator.geolocation.getCurrentPosition(function(p){LOC={lat:p.coords.latitude,lng:p.coords.longitude};var k=km();b.textContent="✅ लोकेशन जुड़ गई"+(k!==null?" ("+k.toFixed(1)+" km)":"")},function(){b.textContent="📍 लोकेशन नहीं मिली, पता पूरा लिखें"},{enableHighAccuracy:true,timeout:10000})};
+var opt='<option value="">Select your table</option>';for(var t=1;t<=TABLES;t++)opt+='<option value="'+t+'">Table '+t+'</option>';$("#ctable").innerHTML=opt;
+if(!TABLES)$("#ctable").classList.add("hide");
+(function(){
+  var handle=(INSTA_URL.split("instagram.com/")[1]||"").split(/[\/?]/)[0];
+  var T={name:S.name,tagline:S.tagline,eyebrow:S.city,address:S.address,hours:S.hours,phone:S.phone,handle:handle?"@"+handle:S.name};
+  $$("[data-t]").forEach(function(el){if(el.tagName!=="BUTTON")el.textContent=T[el.dataset.t]||""});
+  document.title=S.name+" – Menu";
+  var w=String(S.name).trim().split(/\s+/);
+  if(w.length>1){var last=w.pop(),first=w.join(" ");$$("h1[data-t=name]").forEach(function(h){h.textContent=first+" ";var e=document.createElement("em");e.textContent=last;h.appendChild(e)});$$(".logo [data-t=name]").forEach(function(h){h.textContent=first+" ";var e=document.createElement("span");e.textContent=last;h.appendChild(e)})}
+  if(/^data:image\//.test(S.logo||"")){var lg=$("#rlogo");lg.src=S.logo;lg.classList.remove("hide")}
+  $$("[data-tel]").forEach(function(a){if(S.phone)a.href="tel:"+String(S.phone).replace(/[^\d+]/g,"");else a.classList.add("hide")});
+  function off(sel){$$(sel).forEach(function(x){x.classList.add("hide")})}
+  if(!INSTA_URL)off("[data-ig],#social,.f-ig");
+  if(!FB_URL)off("[data-fb],.f-fb");
+  if(!INSTA_URL&&!FB_URL)off("#follow");
+  if(!GOOGLE_MAPS_URL)off("#ratelink,#drate,.rateus");
+  if(!WA_NUMBER)off("[data-wa]");
+  if(!UPI_ID){paymode="Counter";off("#paymode button[data-p=UPI]");$("#paymode button[data-p=Counter]").classList.add("on")}
+  if(!S.city)off(".eyebrow");
+  if(!INSTA_PCT)$("#igbtn").textContent="📸 Follow करें";
+  if(!RW_CAP){off("#rewards,#rwmini,#rwticket,a[href='#rewards']");$$("#faq details")[1].classList.add("hide")}
+})();
+/* photos arrive after the menu is already on screen */
+DISHES.forEach(function(d){
+  if(!d.phv)return;var hold=d.ph,k="ph:"+SLUG+":"+d.key+":"+d.phv;
+  function put(src){if(!/^data:image\//.test(src||""))return;d.ph=src;$$("img").forEach(function(i){if(i.getAttribute("src")===hold)i.src=src})}
+  var c=safeGet(k);if(c){put(c);return}
+  SHOP.collection("photos").doc(d.key).get().then(function(s){if(s.exists){put(s.data().d);safeSet(k,s.data().d)}}).catch(function(){});
+});
+
+/* ---------- WhatsApp links ---------- */
+document.addEventListener("click",function(e){var a=e.target.closest("[data-wa]");if(!a)return;e.preventDefault();openWA(a.getAttribute("data-wa"))});
+
+/* ---------- spin-to-pick ---------- */
+$("#spinbtn").onclick=function(){
+  var pref=$("#spinpref").value, pool=DISHES.filter(function(d){return !d.addon&&(pref==="all"||(pref==="veg"?d.veg:!d.veg))}), n=0, btn=this;
+  btn.disabled=true;
+  var t=setInterval(function(){
+    var d=pool[Math.floor(Math.random()*pool.length)]; $("#spinout").textContent=d.e+" "+d.n;
+    if(++n>14){clearInterval(t);btn.disabled=false;openModal(d.id)}
+  },90);
+};
+
+/* ---------- mini game: Catch the Food ---------- */
+(function(){
+  var cv=$("#game"),ctx=cv.getContext("2d"),W=360,H=480,dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+  var foods=["🍕","🍔","🍛","🍗","🍜","🥟","🍦","🥤","🍟","🍢"];
+  var g={run:false,visible:true,over:false,score:0,lives:3,items:[],fx:[],px:W/2,last:0,spawn:0,t:0,s:0,combo:0,best:parseInt(safeGet("best:"+SLUG)||"0",10)||0,stars:[]};
+  for(var i=0;i<28;i++)g.stars.push([Math.random()*W,Math.random()*H,Math.random()*1.6+.4]);
+  $("#gbest").textContent=g.best;
+  function lvl(){return Math.floor(g.t/12000)}
+  function mult(){return 1+Math.min(2,Math.floor(g.combo/6))}
+  function hud(){$("#gscore").textContent=g.score;var h="";for(var i=0;i<3;i++)h+=i<g.lives?"❤️":"🖤";$("#glives").textContent=h}
+  function pos(e){var r=cv.getBoundingClientRect();g.px=Math.max(34,Math.min(W-34,(e.clientX-r.left)/r.width*W))}
+  cv.addEventListener("pointerdown",function(e){pos(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+  cv.addEventListener("pointermove",pos);
+  document.addEventListener("keydown",function(e){if(!g.run||!g.visible)return;if(e.key==="ArrowLeft")g.px=Math.max(34,g.px-26);if(e.key==="ArrowRight")g.px=Math.min(W-34,g.px+26)});
+  function fx(t,x,y,c){g.fx.push({t:t,x:x,y:y,c:c,a:1})}
+  function text(t,x,y,sz,col,wt){ctx.font=(wt||"700")+" "+sz+"px system-ui,sans-serif";ctx.fillStyle=col;ctx.fillText(t,x,y)}
+  function draw(){
+    var gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#2d1c12");gr.addColorStop(1,"#0f0906");ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="rgba(246,213,143,.35)";g.stars.forEach(function(s){ctx.beginPath();ctx.arc(s[0],s[1],s[2],0,7);ctx.fill()});
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    g.items.forEach(function(it){ctx.font=it.s+"px serif";ctx.fillText(it.e,it.x,it.y)});
+    ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.ellipse(g.px,H-16,46,8,0,0,7);ctx.fill();
+    ctx.font="58px serif";ctx.fillText("🍽️",g.px,H-40);
+    g.fx.forEach(function(f){ctx.globalAlpha=f.a;text(f.t,f.x,f.y,20,f.c,"800");ctx.globalAlpha=1});
+    text("Lv "+(lvl()+1),34,20,14,"#f6d58f");if(g.combo>=6)text("COMBO x"+mult(),W-62,20,14,"#e8b04a");
+  }
+  function overlay(a,b,c){ctx.fillStyle="rgba(15,9,6,.82)";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.textBaseline="middle";text(a,W/2,H/2-50,30,"#f6d58f","800");text(b,W/2,H/2,17,"#fbf3e4","600");if(c)text(c,W/2,H/2+34,15,"#bfae98","600")}
+  function loop(ts){
+    if(!g.run||!g.visible)return;
+    var dt=Math.min(40,ts-(g.last||ts));g.last=ts;g.t+=dt;
+    var sc=Math.floor(g.t/1000);if(sc!==g.s){g.s=sc;$("#gtime").textContent=sc}
+    var L=lvl();g.spawn-=dt;
+    if(g.spawn<=0){g.spawn=Math.max(360,880-L*70);var r=Math.random(),it={x:34+Math.random()*(W-68),y:-30,v:.09+L*.012+Math.random()*.03,s:34};
+      if(r<.2+Math.min(.14,L*.02)){it.e="🔥";it.k="bad";it.s=38}else if(r<.25+Math.min(.14,L*.02)&&g.lives<3){it.e="💖";it.k="life"}else if(r<.3+Math.min(.14,L*.02)){it.e="⭐";it.k="star"}else{it.e=foods[Math.floor(Math.random()*foods.length)];it.k="food"}
+      g.items.push(it)}
+    for(var i=g.items.length-1;i>=0;i--){
+      var it2=g.items[i];it2.y+=it2.v*dt;
+      if(it2.y>H-64&&it2.y<H-16&&Math.abs(it2.x-g.px)<48){
+        g.items.splice(i,1);
+        if(it2.k==="bad"){g.lives--;g.combo=0;fx("−1 ❤",it2.x,it2.y,"#ff7a66");if(navigator.vibrate)navigator.vibrate(70);hud();if(g.lives<=0){end();return}}
+        else if(it2.k==="life"){g.lives=Math.min(3,g.lives+1);fx("+1 ❤",it2.x,it2.y,"#ff9ab0");hud()}
+        else{var pts=(it2.k==="star"?50:10)*mult();g.combo++;g.score+=pts;fx("+"+pts,it2.x,it2.y,it2.k==="star"?"#f6d58f":"#7be08e");hud()}
+      }else if(it2.y>H+30){g.items.splice(i,1);if(it2.k==="food")g.combo=0}
+    }
+    g.fx.forEach(function(f){f.y-=.05*dt;f.a-=.0014*dt});g.fx=g.fx.filter(function(f){return f.a>0});
+    draw();requestAnimationFrame(loop);
+  }
+  function end(){
+    g.run=false;g.over=true;g.items=[];draw();overlay("Game Over","Score "+g.score+" • "+g.s+" sec","Reward ke liye neeche dekhein ↓");
+    if(g.score>g.best){g.best=g.score;safeSet("best:"+SLUG,String(g.best));$("#gbest").textContent=g.best}
+    $("#gmsg").textContent="Score: "+g.score+" • Time: "+g.s+" sec.";
+    $("#gstart").textContent="↻ Play Again";window.gameDone(g.s);
+  }
+  function start(){g.t=0;g.s=0;$("#gtime").textContent=0;g.items=[];g.fx=[];g.score=0;g.lives=3;g.combo=0;g.spawn=300;g.last=0;g.run=true;g.over=false;hud();
+    $("#gmsg").textContent="Drag karein. 🍕 = +10, ⭐ = +50, 💖 = life, 🔥 se bachein!";$("#gstart").textContent="■ Restart";requestAnimationFrame(loop)}
+  $("#gstart").onclick=start;
+  if("IntersectionObserver" in window){new IntersectionObserver(function(es){var v=es[0].isIntersecting,was=g.visible;g.visible=v;if(v&&!was&&g.run){g.last=0;requestAnimationFrame(loop)}}).observe(cv)}
+  hud();draw();overlay("Catch the Food 🍽️","Slide the plate • catch the dishes","Tap ▶ Start Game");
+})();
+}
+
+var SLUG=(new URLSearchParams(location.search).get("r")||"").toLowerCase().replace(/[^a-z0-9-]/g,""), SHOP=null;
+function say(t){document.getElementById("loader").textContent=t}
+function https(u){u=String(u||"").trim();return /^https:\/\//i.test(u)?u:""}
+function waNum(n){n=String(n||"").replace(/\D/g,"");return n.length===10?"91"+n:n}
+/* डेटा से HTML चिन्ह हटाएँ ताकि कोई पेज में कोड न डाल सके */
+function clean(v){if(typeof v==="string")return /^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>"`]/g,"");if(Array.isArray(v))return v.map(clean);if(v&&typeof v==="object"){var o={};for(var k in v)o[k]=clean(v[k]);return o}return v}
+function sendKitchen(o){try{o.status="new";o.ts=firebase.firestore.FieldValue.serverTimestamp();SHOP.collection("orders").add(o).catch(function(){})}catch(e){}}
+(function(){
+  if(!SLUG)return say("कृपया रेस्टोरेंट का QR कोड स्कैन करें।");
+  if(typeof firebase==="undefined")return say("इंटरनेट जाँचें और पेज दोबारा खोलें।");
+  if(typeof FIREBASE_CONFIG==="undefined"||FIREBASE_CONFIG.apiKey.indexOf("PASTE")===0)return say("सेटअप अधूरा है: firebase-config.js भरें।");
+  firebase.initializeApp(FIREBASE_CONFIG);
+  SHOP=firebase.firestore().collection("restaurants").doc(SLUG);
+  Promise.all([SHOP.get(),SHOP.collection("menu").doc("data").get()]).then(function(r){
+    if(!r[0].exists||!r[1].exists)return say("यह मेन्यू नहीं मिला।");
+    var R=clean(r[0].data()),M=clean(r[1].data());
+    if(R.active===false)return say("यह मेन्यू अभी बंद है।");
+    if(!M.items||!M.items.length)return say("मेन्यू जल्द आ रहा है।");
+    boot(R,M);document.getElementById("loader").remove();
+  }).catch(function(e){console.error(e);say("मेन्यू नहीं खुल पाया। पेज दोबारा खोलें।")});
+})();
+</script>
+</body>
+</html>
