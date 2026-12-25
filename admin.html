@@ -89,21 +89,18 @@ function listView(){
     var h="";r[0].forEach(function(d){var x=d.data(),b=bill[d.id]||{},used=(b.used||{})[month()]||0,free=b.free==null?2:b.free;
       h+='<div class="it"><div class="n"><b>'+esc(x.name)+'</b><small>'+(x.active===false?"⛔ बंद":"✅ चालू")+" • इस महीने बदलाव "+used+"/"+free+(used>free?" • "+(used-free)+" पेड":"")+'</small></div><button data-o="'+esc(d.id)+'">खोलें</button></div>'});
     $("#app").innerHTML='<div class="box"><h2>क्लाइंट ('+r[0].size+')</h2>'+(h||"<p>अभी कोई क्लाइंट नहीं है।</p>")+'</div>'+
-    '<form class="box" id="nf"><h2>➕ नया रेस्टोरेंट</h2><label>नाम</label><input id="nn" required><label>लिंक का नाम (सिर्फ़ english, जैसे anshuman). बाद में नहीं बदलेगा</label><input id="ns" required pattern="[a-z0-9\\-]{3,40}" autocapitalize="none"><label>शुरुआती मेन्यू</label><select id="nt"><option value="a">Anshuman Restaurant (पुराना पूरा सेटअप)</option><option value="t">तैयार मेन्यू (डिश और फ़ोटो के साथ)</option><option value="e">खाली</option></select><div style="margin-top:14px"><button id="nb">बनाएँ</button></div></form>';
+    '<form class="box" id="nf"><h2>➕ नया रेस्टोरेंट</h2><label>नाम</label><input id="nn" required><label>लिंक का नाम (सिर्फ़ english, जैसे anshuman). बाद में नहीं बदलेगा</label><input id="ns" required pattern="[a-z0-9\\-]{3,40}" autocapitalize="none"><label>शुरुआती मेन्यू</label><select id="nt"><option value="t">तैयार मेन्यू (डिश और फ़ोटो के साथ)</option><option value="e">खाली</option></select><div style="margin-top:14px"><button id="nb">बनाएँ</button></div></form>';
     $$("[data-o]").forEach(function(b){b.onclick=function(){open(b.dataset.o)}});
-    $("#nf").onsubmit=function(e){e.preventDefault();create($("#nn").value.trim(),$("#ns").value.trim(),$("#nt").value)};
+    $("#nf").onsubmit=function(e){e.preventDefault();create($("#nn").value.trim(),$("#ns").value.trim(),$("#nt").value==="t")};
   }).catch(fail);
 }
-function create(name,s,kind){
-  var useT=kind!=="e";
+function create(name,s,useT){
   var ref=db.collection("restaurants").doc(s);$("#nb").disabled=true;
   ref.get().then(function(x){
     if(x.exists)throw new Error("यह लिंक नाम पहले से है");
     var T=window.TEMPLATE, items=useT?T.items.map(function(i){return Object.assign({},i)}):[];
     var shop={name:name,active:false,tagline:"",city:"",address:"",phone:"",whatsapp:"",hours:"",upi:"",upiName:"",maps:"",instagram:"",facebook:"",tables:10,lat:0,lng:0,banner:"",logo:"",
       offer:{dish:"",min:0,pct:0},rw:{insta:0,google:0,cap:0,min:300},delivery:{on:false,km:3,fee:0,min:0}};
-    if(kind==="a")Object.assign(shop,{tagline:"Every craving, one table.",city:"Multi-Cuisine • Madhubani",address:"Near R.K. College, Madhubani, Bihar",hours:"8:00 AM – 12:00 AM",phone:"+917050091848",whatsapp:"917050091848",upi:"anshumanjha1848@naviaxis",upiName:"Anshuman Jha",maps:"https://maps.app.goo.gl/8oSZNpGuoUNCBs6H9",instagram:"https://www.instagram.com/jha_ji_anshuman/",facebook:"https://www.facebook.com/share/1CRcCL7BSV/",
-      offer:{dish:"Mutton Handi",min:300,pct:15},rw:{insta:3,google:0,cap:8,min:300},delivery:{on:true,km:3,fee:0,min:0}});
     return ref.set(shop).then(function(){return ref.collection("menu").doc("data").set({cats:T.cats,items:items})}).then(function(){
       toast("फ़ोटो चढ़ रही हैं…");
       return Promise.all(useT?Object.keys(T.photos).map(function(k){return ref.collection("photos").doc(k).set({d:T.photos[k]})}):[]);

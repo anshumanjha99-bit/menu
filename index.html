@@ -335,7 +335,6 @@
   .dn{display:grid;gap:10px;margin-top:14px}.dn .btn{justify-content:center}
   @media(max-width:520px){.steps{gap:8px}.steps p{font-size:12px}}
   #loader{position:fixed;inset:0;z-index:200;background:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
-  .logo>[data-t=name]{color:inherit}
 </style>
 </head>
 <body>
@@ -711,9 +710,7 @@ $("#dirlink").href = "https://www.google.com/maps/search/?api=1&query="+encodeUR
 
 /* ---------- hero 3D ring ---------- */
 (function(){
-  var fixed=["Mutton Thali","Chicken Biryani","Paneer Tikka","Veg Momos (Steamed / Fried)","Cheese Pizza","Chicken Chowmein","Butter Chicken","Gulab Jamun"].filter(function(n){return byName(n)});
-  var names=fixed.length===8?fixed:DISHES.filter(function(d){return d.ph&&!d.addon}).filter(function(d,i,a){return i%Math.max(1,Math.floor(a.length/8))===0}).slice(0,8).map(function(d){return d.n});
-  var h="";
+  var names=DISHES.filter(function(d){return d.ph&&!d.addon}).filter(function(d,i,a){return i%Math.max(1,Math.floor(a.length/8))===0}).slice(0,8).map(function(d){return d.n}), h="";
   if(names.length<8)$("#stage").classList.add("hide");
   names.forEach(function(n,i){var d=byName(n); if(!d) return; h+='<div class="rc" data-id="'+d.id+'" style="--i:'+i+'"><img class="rp" alt="" src="'+d.ph+'"><b>'+d.n.replace(/ \(.*\)/,"")+'</b></div>'});
   $("#ring").innerHTML=h;
@@ -1016,8 +1013,6 @@ refreshBadges();
 function addToCart(id,n){addLine(id,n,defOpts(DISHES[id]),[])}
 
 /* ---------- delivery, UPI QR, shop details ---------- */
-var BEST={"Mutton Thali":"⭐ Bestseller","Chicken Biryani":"🔥 Popular","Butter Chicken":"🔥 Popular","Paneer Butter Masala":"⭐ Chef's Pick","Litti Chokha":"🌾 Local Favourite","Chole Bhature":"🔥 Popular","Veg Momos (Steamed / Fried)":"🔥 Popular","Cheese Pizza":"🔥 Popular"};
-$$(".card").forEach(function(el){var d=DISHES[+el.dataset.id],p=el.querySelector(".pimg");if(BEST[d.n]&&p)p.insertAdjacentHTML("afterbegin",'<span class="bs">'+BEST[d.n]+'</span>')});
 var DL=S.delivery||{}, LOC=null;
 function km(){if(!LOC||!S.lat||!S.lng)return null;var r=Math.PI/180,a=Math.pow(Math.sin((LOC.lat-S.lat)*r/2),2)+Math.cos(S.lat*r)*Math.cos(LOC.lat*r)*Math.pow(Math.sin((LOC.lng-S.lng)*r/2),2);return 12742*Math.asin(Math.sqrt(a))}
 function far(){var k=km();return k!==null&&+DL.km>0&&k>+DL.km}
@@ -1033,8 +1028,6 @@ if(!TABLES)$("#ctable").classList.add("hide");
   var T={name:S.name,tagline:S.tagline,eyebrow:S.city,address:S.address,hours:S.hours,phone:S.phone,handle:handle?"@"+handle:S.name};
   $$("[data-t]").forEach(function(el){if(el.tagName!=="BUTTON")el.textContent=T[el.dataset.t]||""});
   document.title=S.name+" – Menu";
-  var w=String(S.name).trim().split(/\s+/);
-  if(w.length>1){var last=w.pop(),first=w.join(" ");$$("h1[data-t=name]").forEach(function(h){h.textContent=first+" ";var e=document.createElement("em");e.textContent=last;h.appendChild(e)});$$(".logo [data-t=name]").forEach(function(h){h.textContent=first+" ";var e=document.createElement("span");e.textContent=last;h.appendChild(e)})}
   if(/^data:image\//.test(S.logo||"")){var lg=$("#rlogo");lg.src=S.logo;lg.classList.remove("hide")}
   $$("[data-tel]").forEach(function(a){if(S.phone)a.href="tel:"+String(S.phone).replace(/[^\d+]/g,"");else a.classList.add("hide")});
   function off(sel){$$(sel).forEach(function(x){x.classList.add("hide")})}
