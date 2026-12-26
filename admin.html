@@ -44,7 +44,6 @@ button.g{background:#eee7df}button.r{background:#f8d7d2;color:#8a1f10}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="theme.js"></script>
 <script src="template.js"></script>
 <script>
 var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
@@ -90,18 +89,21 @@ function listView(){
     var h="";r[0].forEach(function(d){var x=d.data(),b=bill[d.id]||{},used=(b.used||{})[month()]||0,free=b.free==null?2:b.free;
       h+='<div class="it"><div class="n"><b>'+esc(x.name)+'</b><small>'+(x.active===false?"⛔ बंद":"✅ चालू")+" • इस महीने बदलाव "+used+"/"+free+(used>free?" • "+(used-free)+" पेड":"")+'</small></div><button data-o="'+esc(d.id)+'">खोलें</button></div>'});
     $("#app").innerHTML='<div class="box"><h2>क्लाइंट ('+r[0].size+')</h2>'+(h||"<p>अभी कोई क्लाइंट नहीं है।</p>")+'</div>'+
-    '<form class="box" id="nf"><h2>➕ नया रेस्टोरेंट</h2><label>नाम</label><input id="nn" required><label>लिंक का नाम (सिर्फ़ english, जैसे anshuman). बाद में नहीं बदलेगा</label><input id="ns" required pattern="[a-z0-9\\-]{3,40}" autocapitalize="none"><label>शुरुआती मेन्यू</label><select id="nt"><option value="t">तैयार मेन्यू (डिश और फ़ोटो के साथ)</option><option value="e">खाली</option></select><div style="margin-top:14px"><button id="nb">बनाएँ</button></div></form>';
+    '<form class="box" id="nf"><h2>➕ नया रेस्टोरेंट</h2><label>नाम</label><input id="nn" required><label>लिंक का नाम (सिर्फ़ english, जैसे anshuman). बाद में नहीं बदलेगा</label><input id="ns" required pattern="[a-z0-9\\-]{3,40}" autocapitalize="none"><label>शुरुआती मेन्यू</label><select id="nt"><option value="a">Anshuman Restaurant (पुराना पूरा सेटअप)</option><option value="t">तैयार मेन्यू (डिश और फ़ोटो के साथ)</option><option value="e">खाली</option></select><div style="margin-top:14px"><button id="nb">बनाएँ</button></div></form>';
     $$("[data-o]").forEach(function(b){b.onclick=function(){open(b.dataset.o)}});
-    $("#nf").onsubmit=function(e){e.preventDefault();create($("#nn").value.trim(),$("#ns").value.trim(),$("#nt").value==="t")};
+    $("#nf").onsubmit=function(e){e.preventDefault();create($("#nn").value.trim(),$("#ns").value.trim(),$("#nt").value)};
   }).catch(fail);
 }
-function create(name,s,useT){
+function create(name,s,kind){
+  var useT=kind!=="e";
   var ref=db.collection("restaurants").doc(s);$("#nb").disabled=true;
   ref.get().then(function(x){
     if(x.exists)throw new Error("यह लिंक नाम पहले से है");
     var T=window.TEMPLATE, items=useT?T.items.map(function(i){return Object.assign({},i)}):[];
     var shop={name:name,active:false,tagline:"",city:"",address:"",phone:"",whatsapp:"",hours:"",upi:"",upiName:"",maps:"",instagram:"",facebook:"",tables:10,lat:0,lng:0,banner:"",logo:"",
       offer:{dish:"",min:0,pct:0},rw:{insta:0,google:0,cap:0,min:300},delivery:{on:false,km:3,fee:0,min:0}};
+    if(kind==="a")Object.assign(shop,{tagline:"Every craving, one table.",city:"Multi-Cuisine • Madhubani",address:"Near R.K. College, Madhubani, Bihar",hours:"8:00 AM – 12:00 AM",phone:"+917050091848",whatsapp:"917050091848",upi:"anshumanjha1848@naviaxis",upiName:"Anshuman Jha",maps:"https://maps.app.goo.gl/8oSZNpGuoUNCBs6H9",instagram:"https://www.instagram.com/jha_ji_anshuman/",facebook:"https://www.facebook.com/share/1CRcCL7BSV/",
+      offer:{dish:"Mutton Handi",min:300,pct:15},rw:{insta:3,google:0,cap:8,min:300},delivery:{on:true,km:3,fee:0,min:0}});
     return ref.set(shop).then(function(){return ref.collection("menu").doc("data").set({cats:T.cats,items:items})}).then(function(){
       toast("फ़ोटो चढ़ रही हैं…");
       return Promise.all(useT?Object.keys(T.photos).map(function(k){return ref.collection("photos").doc(k).set({d:T.photos[k]})}):[]);
@@ -125,8 +127,8 @@ function render(){
   stopOrders();({shop:shopTab,menu:menuTab,orders:ordersTab,qr:qrTab,client:clientTab})[tab]();setDirty(dirty);
 }
 
-var F=[["name","रेस्टोरेंट का नाम"],["tagline","टैगलाइन"],["city","शहर / किस तरह का खाना"],["address","पता"],["hours","खुलने का समय"],["phone","कॉल वाला नंबर","tel"],["whatsapp","WhatsApp नंबर (ऑर्डर यहीं आएगा)","tel"],["upi","UPI ID (खाली = सिर्फ़ counter/cash)"],["upiName","UPI पर नाम"],["instagram","Instagram का पूरा लिंक (https://…)"],["facebook","Facebook का पूरा लिंक (https://…)"],["maps","Google Maps / rating का लिंक (https://…)"],["tables","कितनी टेबल","number"],["banner","ऊपर दिखने वाली सूचना (जैसे: आज ऑफ़र)"],
- ["geo","टेबल ऑर्डर सिर्फ़ रेस्टोरेंट के अंदर से","check"],["georadius","अंदर की दूरी (मीटर, खाली = 100)","number"],["delivery.on","Home delivery चालू","check"],["delivery.km","Delivery कितने km तक","number"],["delivery.fee","Delivery charge ₹","number"],["delivery.min","Delivery के लिए कम से कम ऑर्डर ₹","number"],["lat","दुकान की latitude","number"],["lng","दुकान की longitude","number"],
+var F=[["design","डिज़ाइन","design"],["color","होटल का रंग (सिर्फ़ सादे डिज़ाइन में)","color"],["name","रेस्टोरेंट का नाम"],["tagline","टैगलाइन"],["city","शहर / किस तरह का खाना"],["address","पता"],["hours","खुलने का समय"],["phone","कॉल वाला नंबर","tel"],["whatsapp","WhatsApp नंबर (ऑर्डर यहीं आएगा)","tel"],["upi","UPI ID (खाली = सिर्फ़ counter/cash)"],["upiName","UPI पर नाम"],["instagram","Instagram का पूरा लिंक (https://…)"],["facebook","Facebook का पूरा लिंक (https://…)"],["maps","Google Maps / rating का लिंक (https://…)"],["tables","कितनी टेबल","number"],["banner","ऊपर दिखने वाली सूचना (जैसे: आज ऑफ़र)"],
+ ["delivery.on","Home delivery चालू","check"],["delivery.km","Delivery कितने km तक","number"],["delivery.fee","Delivery charge ₹","number"],["delivery.min","Delivery के लिए कम से कम ऑर्डर ₹","number"],["lat","दुकान की latitude","number"],["lng","दुकान की longitude","number"],
  ["offer.pct","ऑफ़र में कितने % छूट (0 = बंद)","number"],["offer.min","ऑफ़र के लिए कम से कम बिल ₹","number"],
  ["rw.cap","Reward की अधिकतम छूट % (0 = reward बंद)","number"],["rw.insta","Instagram follow पर %","number"],["rw.google","Google rating पर %","number"],["rw.min","Reward के लिए कम से कम बिल ₹","number"]];
 function get(o,p){return p.split(".").reduce(function(a,k){return a==null?a:a[k]},o)}
@@ -134,16 +136,11 @@ function set(o,p,v){var k=p.split("."),l=k.pop();k.forEach(function(x){o=o[x]=o[
 function shopTab(){
   var h='<div class="box"><label>Logo</label><div class="row">'+(R.logo?'<img class="ph" src="'+esc(R.logo)+'">':'<span class="ph">🍽️</span>')+'<input type="file" accept="image/*" id="logo" class="f"></div>';
   F.forEach(function(f){var v=get(R,f[0]);
+    if(f[2]==="design"){h+='<label>'+f[1]+'</label><select data-f="design"><option value="royal">Royal 3D (गहरा)</option><option value="simple"'+(v==="simple"?" selected":"")+'>सादा Professional</option></select>';return}
+    if(f[2]==="color")v=v||"#0f766e";
     h+=f[2]==="check"?'<label><input type="checkbox" data-f="'+f[0]+'"'+(v?" checked":"")+'>'+f[1]+'</label>':'<label>'+f[1]+'</label><input data-f="'+f[0]+'" type="'+(f[2]||"text")+'" step="any" value="'+esc(v||"")+'">'});
   h+='<label>ऑफ़र वाली डिश</label><select id="offd"><option value="">कोई नहीं</option>'+M.items.map(function(i){return '<option'+(i.n===(R.offer||{}).dish?" selected":"")+'>'+esc(i.n)+'</option>'}).join("")+'</select><p style="margin-top:12px"><button class="g" id="here">📍 मैं अभी दुकान पर हूँ, लोकेशन भरें</button></p></div>';
-  h=themeBox(R)+h;
-  if(isAdmin)h='<div class="box"><label>तैयार कोड यहाँ पेस्ट करें</label><textarea id="code" rows="4" style="width:100%"></textarea><p><button id="fill">सब भर दें</button></p></div>'+h;
   $("#body").innerHTML=h;
-  if(isAdmin)$("#fill").onclick=function(){
-    var t=$("#code").value;if(!t.trim())return toast("पहले कोड पेस्ट करें");
-    if(/"menu"/.test(t)&&!confirm("पुराना मेन्यू इस नए मेन्यू से बदल जाएगा। ठीक है?"))return;
-    try{fillFromCode(t,R,M);setDirty(true);shopTab();toast("भर गया। प्रीव्यू से पहले सेव करें")}catch(e){fail(e)}
-  };themeBind(R,slug,function(){setDirty(true)},shopTab);
   $$("[data-f]").forEach(function(i){i.oninput=i.onchange=function(){set(R,i.dataset.f,i.type==="checkbox"?i.checked:i.type==="number"?+i.value||0:i.value.trim());setDirty(true)}});
   $("#offd").onchange=function(){set(R,"offer.dish",this.value);setDirty(true)};
   $("#logo").onchange=function(){shrink(this.files[0],220,function(d){R.logo=d;setDirty(true);shopTab()})};
@@ -210,20 +207,20 @@ function count(n){var u={used:{}};u.used[month()]=firebase.firestore.FieldValue.
 
 function stopOrders(){if(unsub){unsub();unsub=null}}
 function ordersTab(){
-  $("#body").innerHTML='<div class="box"><h2>पिछले 30 ऑर्डर</h2><p><small>WhatsApp पर भेजे गए ऑर्डर की कॉपी। पक्का ऑर्डर WhatsApp वाले मैसेज से मानें, और पेमेंट अपने UPI ऐप में जाँचें।</small></p><div id="ol">…</div></div>';
+  $("#body").innerHTML='<div class="box"><p style="margin-bottom:12px"><a class="btn" href="kitchen.html?r='+slug+'" target="_blank">🔔 किचन स्क्रीन खोलें (घंटी के साथ)</a></p><h2>पिछले 30 ऑर्डर</h2><p><small>ऑर्डर स्वीकार करने और घंटी के लिए किचन स्क्रीन खोलें। पेमेंट अपने UPI ऐप में जाँचें।</small></p><div id="ol">…</div></div>';
   unsub=doc().collection("orders").orderBy("ts","desc").limit(30).onSnapshot(function(s){
     var h="";s.forEach(function(d){var o=d.data();
-      h+='<div class="it"><div class="n"><b>#'+esc(o.id)+" • "+esc(o.type)+(o.table?" • Table "+esc(o.table):"")+" • ₹"+esc(o.total)+'</b><small>'+esc(o.ts&&o.ts.toDate?o.ts.toDate().toLocaleString("en-IN"):"")+'</small><small style="white-space:pre-wrap;word-break:break-word">'+esc(o.items)+'</small><small>'+esc([o.name,o.phone,o.addr,o.note].filter(Boolean).join(" • "))+'</small></div>'+(o.status==="done"?"✅":'<button data-done="'+esc(d.id)+'">हो गया</button>')+'</div>'});
+      h+='<div class="it"><div class="n"><b>#'+esc(o.id)+" • "+esc(o.type)+(o.table?" • Table "+esc(o.table):"")+" • ₹"+esc(o.total)+'</b><small>'+esc(o.ts&&o.ts.toDate?o.ts.toDate().toLocaleString("en-IN"):"")+'</small><small style="white-space:pre-wrap;word-break:break-word">'+esc(o.items)+'</small><small>'+esc([o.name,o.phone,o.addr,o.note].filter(Boolean).join(" • "))+'</small></div>'+(o.status==="done"||o.status==="served"?"✅":o.status==="rejected"?"❌":'<button data-done="'+esc(d.id)+'">हो गया</button>')+'</div>'});
     if($("#ol")){$("#ol").innerHTML=h||"<p>अभी कोई ऑर्डर नहीं।</p>";$$("[data-done]").forEach(function(b){b.onclick=function(){doc().collection("orders").doc(b.dataset.done).update({status:"done"}).catch(fail)}})}
   },fail);
 }
 
 function qrTab(){
   var base=location.href.split(/[?#]/)[0].replace(/[^\/]*$/,"")+"?r="+slug;
-  $("#body").innerHTML='<div class="box"><div class="noprint"><p>यह लिंक कभी नहीं बदलता। WhatsApp पर घर बैठे ऑर्डर के लिए भी यही लिंक भेजें।</p><input readonly value="'+esc(base)+'"><p class="row" style="margin-top:8px"><button id="cp">लिंक कॉपी</button><a class="btn" href="'+esc(base)+'" target="_blank">मेन्यू देखें</a><button class="g" id="pr">🖨️ प्रिंट / PDF</button></p></div><div id="qrs"></div></div>';
-  $("#cp").onclick=function(){navigator.clipboard.writeText(base).then(function(){toast("कॉपी हो गया")})};
+  $("#body").innerHTML='<div class="box"><div class="noprint"><p>यह घर से ऑर्डर का लिंक है, इसे ग्राहकों को भेजें। टेबल वाले QR नीचे अलग हैं।</p><input readonly value="'+esc(base+"&m=home")+'"><p class="row" style="margin-top:8px"><button id="cp">लिंक कॉपी</button><a class="btn" href="'+esc(base+"&m=home")+'" target="_blank">मेन्यू देखें</a><button class="g" id="pr">🖨️ प्रिंट / PDF</button></p></div><div id="qrs"></div></div>';
+  $("#cp").onclick=function(){navigator.clipboard.writeText(base+"&m=home").then(function(){toast("कॉपी हो गया")})};
   $("#pr").onclick=function(){window.print()};
-  var list=[["घर से ऑर्डर",base+"&m=home"]];for(var t=1;t<=Math.min(100,+R.tables||0);t++)list.push(["Table "+t,base+"&table="+t]);
+  var list=[["घर से ऑर्डर",base+"&m=home"]];if(!(+R.tables))list.push(["काउंटर",base]);for(var t=1;t<=Math.min(100,+R.tables||0);t++)list.push(["Table "+t,base+"&table="+t]);
   list.forEach(function(x){var c=document.createElement("div");c.className="qc";c.innerHTML="<b>"+esc(R.name)+"</b><div></div><b>"+x[0]+"</b><br><small>Scan करें, ऑर्डर करें</small>";$("#qrs").appendChild(c);if(window.QRCode)new QRCode(c.children[1],{text:x[1],width:150,height:150})});
 }
 

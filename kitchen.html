@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>किचन स्क्रीन</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#14110f;color:#f5efe8;font:16px/1.45 system-ui,sans-serif;padding:12px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px}h2{font-size:17px;margin-bottom:8px;color:#f0c56b}
+button,select,input{font:inherit;border:0;border-radius:10px;padding:11px 14px}
+button{font-weight:800;cursor:pointer;background:#3a312b;color:#fff}
+.g{background:#16a34a}.r{background:#b91c1c}.y{background:#eab308;color:#221a00}
+.hide{display:none!important}
+.box{max-width:380px;margin:40px auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+.box input{background:#fff;color:#111}
+#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
+.o{background:#241e1a;border:2px solid #3a312b;border-radius:14px;padding:12px;margin-bottom:10px}
+.o.new{border-color:#f97316;animation:bl 1s infinite alternate}
+.o.ask{border-color:#eab308;animation:bl 1s infinite alternate}
+@keyframes bl{to{box-shadow:0 0 0 4px rgba(249,115,22,.45)}}
+.w{font-size:28px;font-weight:900}
+.it{font-size:20px;font-weight:700;white-space:pre-wrap;word-break:break-word;margin:8px 0}
+small{color:#bdb0a4}a{color:#7dd3fc}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.askt{background:#eab308;color:#221a00;border-radius:8px;padding:8px;font-weight:800;margin-top:8px}
+#msg{background:#7f1d1d;padding:10px;border-radius:10px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="msg" class="hide"></div>
+<div id="app" class="box">खुल रहा है…</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var db,auth,slug=null,R={},orders=[],unsubs=[],on=false,ac=null,seen={},first=true,pinCode="";
+var START=new URLSearchParams(location.search).get("r");
+function app(h,box){$("#app").className=box?"box":"";$("#app").innerHTML=h}
+function warn(t){var m=$("#msg");m.textContent=t||"";m.classList.toggle("hide",!t)}
+function fail(e){warn("गड़बड़: "+(e&&e.message||e))}
+function doc(){return db.collection("restaurants").doc(slug)}
+function stop(){unsubs.forEach(function(u){u()});unsubs=[];orders=[];seen={};first=true}
+
+if(typeof firebase==="undefined"||typeof FIREBASE_CONFIG==="undefined")app("इंटरनेट जाँचें और पेज दोबारा खोलें।",true);
+else{
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();
+  auth.onAuthStateChanged(function(u){stop();warn();if(!u)return login();pick(u)});
+}
+function login(){
+  app('<h1>🔔 किचन स्क्रीन</h1><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="g" id="in">Login</button>',true);
+  $("#in").onclick=function(){auth.signInWithEmailAndPassword($("#em").value.trim(),$("#pw").value).catch(function(){warn("Email या password गलत है")})};
+}
+function pick(u){
+  db.collection("admins").doc(u.uid).get().then(function(a){
+    if(a.exists){
+      if(START)return open(START);
+      return db.collection("restaurants").get().then(function(q){
+        var h="<h1>कौन सा होटल?</h1>";q.forEach(function(d){h+='<button data-s="'+esc(d.id)+'">'+esc(d.data().name)+'</button>'});
+        app(h,true);document.querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){open(b.dataset.s)}});
+      });
+    }
+    return db.collection("access").where("uid","==",u.uid).get().then(function(q){
+      var ids=[];q.forEach(function(d){ids.push(d.id)});
+      if(!ids.length)return app("इस login से कोई होटल नहीं जुड़ा।",true);
+      open(ids.indexOf(START)>-1?START:ids[0]);
+    });
+  }).catch(fail);
+}
+function open(s){
+  stop();slug=s;
+  app('<header><h1 id="t">🔔 किचन स्क्रीन</h1><div class="row" style="margin:0"><button class="y" id="bell">🔔 घंटी चालू करें</button><button id="pin">कोड: बंद</button><button id="out">Logout</button></div></header><div id="cols"></div>');
+  $("#bell").onclick=enable;$("#pin").onclick=togglePin;$("#out").onclick=function(){auth.signOut()};
+  unsubs.push(doc().onSnapshot(function(d){R=d.data()||{};$("#t").textContent="🔔 "+(R.name||s);drawPin()},fail));
+  unsubs.push(doc().collection("private").doc("pin").onSnapshot(function(d){pinCode=d.exists?d.data().code:"";drawPin()},function(){}));
+  unsubs.push(doc().collection("orders").orderBy("ts","desc").limit(60).onSnapshot(function(q){
+    orders=[];q.forEach(function(d){var o=d.data();o.k=d.id;orders.push(o)});
+    announce();draw();
+  },fail));
+}
+function drawPin(){if($("#pin"))$("#pin").textContent=R.pinOn&&pinCode?"आज का कोड: "+pinCode+" (बंद करें)":"कोड: बंद"}
+function togglePin(){
+  if(R.pinOn)return doc().update({pinOn:false}).catch(fail);
+  if(!confirm("कोड चालू करने पर टेबल से ऑर्डर करने वाले को 4 अंकों का कोड लिखना होगा। चालू करें?"))return;
+  var c=String(1000+Math.floor(Math.random()*9000));
+  doc().collection("private").doc("pin").set({code:c}).then(function(){return doc().update({pinOn:true})}).catch(fail);
+}
+
+/* ---------- आवाज़ ---------- */
+function enable(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  on=true;$("#bell").textContent="🔔 घंटी चालू है";$("#bell").className="g";
+  ring();say("घंटी चालू है");awake();
+}
+function awake(){if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}
+document.addEventListener("visibilitychange",function(){if(on&&!document.hidden){awake();if(ac)ac.resume()}});
+function ring(){
+  if(!on||!ac)return;
+  [0,.35,.7].forEach(function(t,i){var o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.frequency.value=i%2?880:1175;g.gain.setValueAtTime(.9,n);g.gain.exponentialRampToValueAtTime(.01,n+.33);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+.34)});
+}
+function say(t){if(!on||!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";setTimeout(function(){speechSynthesis.speak(u)},900)}
+function where(o){return o.type==="Delivery"?"घर की डिलीवरी":o.type==="Takeaway"?"पैक करने वाला":o.table?"टेबल "+o.table:"होटल के अंदर"}
+function age(o){return o.ts&&o.ts.toDate?(Date.now()-o.ts.toDate())/6e4:0}
+function live(o){return age(o)<18*60&&["served","done","rejected"].indexOf(o.status)<0}
+function asking(o){return live(o)&&o.status!=="ready"&&o.ask&&!(o.replied&&o.replied.seconds>=o.ask.seconds)}
+function announce(){
+  var hit=false;
+  orders.forEach(function(o){
+    if(!live(o))return;
+    var n=o.k+":new",a=o.ask?o.k+":ask"+o.ask.seconds:null;
+    if(o.status==="new"&&!seen[n]){seen[n]=1;if(!first){hit=true;say(where(o)+" से नया ऑर्डर")}}
+    if(a&&asking(o)&&!seen[a]){seen[a]=1;if(!first){hit=true;say(where(o)+" पूछ रहे हैं, कितना टाइम लगेगा")}}
+  });
+  first=false;if(hit)ring();
+}
+/* जब तक नया ऑर्डर स्वीकार न हो, घंटी दोहराएँ */
+setInterval(function(){if(orders.some(function(o){return live(o)&&o.status==="new"}))ring()},8000);
+setInterval(function(){if(slug&&$("#cols"))draw()},30000);
+
+/* ---------- स्क्रीन ---------- */
+function times(o,label){return '<div class="row">'+label+[5,10,15,20,30].map(function(m){return '<button class="g" data-k="'+o.k+'" data-min="'+m+'">'+m+' मिनट</button>'}).join("")+'</div>'}
+function card(o){
+  var cls=o.status==="new"?" new":asking(o)?" ask":"";
+  var map=String(o.addr||"").match(/https:\/\/maps\.google\.com\/\?q=[-\d.,]+/);
+  var h='<div class="o'+cls+'"><div class="w">'+esc(where(o))+'</div><small>#'+esc(o.id)+" • ₹"+esc(o.total)+" • "+esc(o.pay==="UPI"?"UPI (पेमेंट जाँचें)":"नकद")+" • "+Math.floor(age(o))+' मिनट पहले</small><div class="it">'+esc(o.items)+'</div>';
+  if(o.note)h+='<div>📝 '+esc(o.note)+'</div>';
+  if(o.name||o.phone)h+='<div>'+esc(o.name||"")+(o.phone?' <a href="tel:'+esc(String(o.phone).replace(/[^\d+]/g,""))+'">📞 '+esc(o.phone)+'</a>':"")+'</div>';
+  if(o.addr)h+='<div>'+esc(String(o.addr).replace(map?map[0]:"",""))+(map?' <a target="_blank" rel="noopener" href="'+esc(map[0])+'">📍 नक्शा</a>':"")+'</div>';
+  if(o.status==="new")h+=times(o,"<b style='width:100%'>स्वीकार करें, कितनी देर में:</b>")+'<div class="row"><button class="r" data-k="'+o.k+'" data-st="rejected">Reject</button></div>';
+  else{
+    if(asking(o))h+='<div class="askt">❓ ग्राहक पूछ रहे हैं: कितना टाइम लगेगा?</div>'+times(o,"");
+    if(o.status==="preparing"){var left=Math.ceil((o.etaAt-Date.now())/6e4);h+='<div class="row"><small style="width:100%">'+(left>0?"बाकी "+left+" मिनट":"समय पूरा हो गया")+'</small><button class="y" data-k="'+o.k+'" data-st="ready">✅ तैयार है</button></div>'}
+    if(o.status==="ready")h+='<div class="row"><button class="g" data-k="'+o.k+'" data-st="served">'+(o.type==="Delivery"?"🛵 भेज दिया":"🍽️ दे दिया")+'</button></div>';
+  }
+  return h+'</div>';
+}
+function draw(){
+  var L=orders.filter(live).reverse();
+  $("#cols").innerHTML=[["new","🆕 नया ऑर्डर"],["preparing","👨‍🍳 बन रहा है"],["ready","✅ तैयार"]].map(function(c){
+    var a=L.filter(function(o){return o.status===c[0]});
+    return '<section><h2>'+c[1]+" ("+a.length+')</h2>'+(a.map(card).join("")||"<small>खाली</small>")+'</section>';
+  }).join("");
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-k]");if(!b)return;
+  var o=orders.filter(function(x){return x.k===b.dataset.k})[0];if(!o)return;
+  var u={},now=firebase.firestore.FieldValue.serverTimestamp();
+  if(b.dataset.min){u.status="preparing";u.etaAt=Date.now()+b.dataset.min*6e4;u.replied=now}
+  else{if(b.dataset.st==="rejected"&&!confirm("यह ऑर्डर Reject करें?"))return;u.status=b.dataset.st}
+  doc().collection("orders").doc(o.k).update(u).catch(fail);
+});
+</script>
+</body>
+</html>

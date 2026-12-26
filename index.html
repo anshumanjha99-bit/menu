@@ -335,6 +335,39 @@
   .dn{display:grid;gap:10px;margin-top:14px}.dn .btn{justify-content:center}
   @media(max-width:520px){.steps{gap:8px}.steps p{font-size:12px}}
   #loader{position:fixed;inset:0;z-index:200;background:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
+  .logo>[data-t=name]{color:inherit}
+
+  /* ===== सादा (Simple) डिज़ाइन ===== */
+  body.simple{--ink:#f7f7f5;--panel:#fff;--line:#e6e6e2;--cream:#1c1c1c;--muted:#6b6b6b;--gold:var(--brand,#0f766e);--gold2:var(--brand,#0f766e);background:var(--ink)}
+  .simple .hero,.simple #band,.simple main>section:not(#menu),.simple #menu .rv,.simple .tip,.simple #menu .note,.simple #prog,.simple nav ul,.simple nav .navbtn,.simple .bs,.simple .card .d,.simple .card .tags,.simple #adv,.simple #quick,.simple #quick+*,.simple #dmain>b,.simple #rwmini,.simple .rateus,.simple #dgame,.simple .bar .i{display:none!important}
+  .simple nav{background:var(--brand,#0f766e);border:0;color:#fff;backdrop-filter:none}
+  .simple nav .wrap{height:64px;justify-content:center}.simple .logo,.simple .logo span{color:#fff!important;font-family:inherit;font-size:20px}
+  .simple #shopline{display:block!important;text-align:center;font-size:13px;color:var(--muted);padding:10px 16px 0}
+  .simple #menu{padding:12px 0 40px!important}
+  .simple .search,.simple .tab,.simple .chip,.simple .field,.simple .seg button{box-shadow:none;border-radius:10px}
+  .simple .tab.active{background:var(--gold);border-color:var(--gold);color:#fff}
+  .simple .chip.active,.simple .seg button.on{background:#fff;border:2px solid var(--gold);color:var(--gold)}
+  .simple .grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  .simple .card{display:grid;grid-template-columns:96px 1fr;grid-template-rows:auto 1fr;column-gap:12px;padding:10px;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);transform:none!important}
+  .simple .card .pimg,.simple .card .stage3{grid-row:1/3;width:96px;height:96px;border-radius:10px}
+  .simple .card .pimg::after,.simple .card .stage3::before{display:none}.simple .card .pimg img{animation:none!important;transform:none!important}
+  .simple .card h3{margin:2px 0 0;align-self:start}.simple .card .row{margin:0;padding:0;align-self:end}
+  .simple .card .rate{color:var(--cream);font-size:16px}
+  .simple .add,.simple .add.in,.simple .btn.b-wa,.simple .bar .c,.simple #fab,.simple .btn.b-gold{background:var(--gold);color:#fff;box-shadow:none}
+  .simple .add{border-radius:8px;padding:8px 18px}
+  .simple .sheet,.simple .dsheet,.simple .dfoot{background:#fff}
+  .simple .bar{background:#fff}.simple .bar .w{background:#1faa59}
+  .simple .x{background:#fff}.simple #toast{background:#222;color:#fff;border-color:#222}
+  .simple .viewer{height:220px;cursor:default}.simple .world{transform:none}
+  .simple .plate3,.simple .shadow,.simple .vh,.simple .solid .pl:not(:last-child),.simple .info h4,.simple #ming,.simple #mhow,.simple #mbest{display:none}
+  .simple .solid,.simple .solid.isph{transform:none!important;top:10px;width:200px;height:200px;margin-left:-100px}
+  .simple .solid .pl{transform:none!important;filter:none!important;border:0;border-radius:14px;box-shadow:none}
+  .simple .info .tags span{background:#f1f1ee;color:#444;border-color:var(--line)}
+  .simple .dfoot{bottom:-24px}
+  #ostat{position:fixed;left:10px;right:10px;top:70px;z-index:45;max-width:540px;margin:auto;background:#fff;color:#1c1c1c;border:2px solid #16a34a;border-radius:12px;padding:10px 12px;font:700 14px/1.35 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #osbox{position:fixed;left:10px;right:10px;top:126px;z-index:46;max-width:540px;max-height:60vh;overflow:auto;margin:auto;background:#fff;color:#1c1c1c;border-radius:14px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.4);font:14px system-ui,sans-serif}
+  #osbox .oh{display:flex;justify-content:space-between;align-items:center}#osbox button{border:1px solid #ccc;background:#f4f4f2;color:#1c1c1c;border-radius:8px;padding:8px 12px;font-weight:700}
+  #osbox .or{border-top:1px solid #eee;padding:10px 0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 </style>
 </head>
 <body>
@@ -382,6 +415,7 @@
 <div class="band hide" id="band"></div>
 
 <main>
+  <div id="shopline" class="hide"></div>
 
   <section style="padding:30px 0 0"><div class="wrap rv"><div class="steps">
     <div><i>1</i><b>Scan</b><p>Table ka QR scan karein</p></div>
@@ -597,6 +631,8 @@
     <h4 class="stp">1 • Order kahan chahiye</h4>
     <div class="seg" id="otype"><button class="on" data-t="Dine-in" type="button">🍽️ Dine-in</button><button data-t="Takeaway" type="button">🥡 Takeaway</button><button data-t="Delivery" id="dlvbtn" type="button">🛵 Home Delivery</button></div>
     <select class="field" id="ctable"></select>
+    <p class="wait hide" id="tblnote">टेबल से ऑर्डर करने के लिए अपनी टेबल का QR स्कैन करें।</p>
+    <input class="field hide" id="cpin" type="tel" inputmode="numeric" maxlength="4" placeholder="4 अंकों का कोड (स्टाफ़ से पूछें)">
     <div id="dlvbox" class="hide"><p class="wait" id="dlvinfo"></p>
       <input class="field" id="caddr" placeholder="पूरा पता (गाँव / मोहल्ला, पहचान)">
       <input class="field" id="dphone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर">
@@ -615,7 +651,7 @@
     <div class="rateus"><b>Khana pasand aaya? 😋</b><div class="stars" id="stars"><button type="button" data-n="1">★</button><button type="button" data-n="2">★</button><button type="button" data-n="3">★</button><button type="button" data-n="4">★</button><button type="button" data-n="5">★</button></div><small>Star dabayein – Google par rating dene ka page khulega</small></div>
     <div class="dfoot"><div><small>Total</small><b id="dtot">₹0</b></div><button class="btn b-wa" id="csend" type="button">✅ Place Order</button></div>
     </div>
-    <div id="ddone" class="hide"><div class="big">✅</div><h3>Order bhej diya!</h3><p id="dmsg" class="wait"></p>
+    <div id="ddone" class="hide"><div class="big">✅</div><h3>Order bhej diya!</h3><p id="dmsg" class="wait"></p><button class="btn b-wa hide" id="dwa" type="button">💬 WhatsApp पर भेजें</button>
       <div class="dn">
         <button class="btn b-gold" id="dgame" type="button">🎮 Khana aane tak game khelo</button>
         <a class="btn b-line" data-ig data-claim="insta" href="#">📸 Follow on Instagram</a>
@@ -627,15 +663,17 @@
 </div>
 
 <div id="toast"></div>
+<button id="ostat" class="hide" type="button"></button>
+<div id="osbox" class="hide"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="theme.js"></script>
 <script>
 function boot(R,M){
 
-var S=R, rw=S.rw||{}, OFFER=S.offer||{dish:"",min:0,pct:0};
+var S=R, SIMPLE=S.design==="simple", rw=SIMPLE?{}:S.rw||{}, OFFER=S.offer||{dish:"",min:0,pct:0};
+if(SIMPLE){document.body.classList.add("simple");if(/^#[0-9a-f]{6}$/i.test(S.color||""))document.body.style.setProperty("--brand",S.color);document.getElementById("shopline").textContent=[S.address,S.hours].filter(Boolean).join(" • ")}
 var WA_NUMBER=waNum(S.whatsapp);
 var UPI_ID=S.upi||"", UPI_NAME=S.upiName||S.name;
 var GOOGLE_PLACE_ID="", GOOGLE_MAPS_URL=https(S.maps), INSTA_URL=https(S.instagram), FB_URL=https(S.facebook);
@@ -711,7 +749,9 @@ $("#dirlink").href = "https://www.google.com/maps/search/?api=1&query="+encodeUR
 
 /* ---------- hero 3D ring ---------- */
 (function(){
-  var names=DISHES.filter(function(d){return d.ph&&!d.addon}).filter(function(d,i,a){return i%Math.max(1,Math.floor(a.length/8))===0}).slice(0,8).map(function(d){return d.n}), h="";
+  var fixed=["Mutton Thali","Chicken Biryani","Paneer Tikka","Veg Momos (Steamed / Fried)","Cheese Pizza","Chicken Chowmein","Butter Chicken","Gulab Jamun"].filter(function(n){return byName(n)});
+  var names=fixed.length===8?fixed:DISHES.filter(function(d){return d.ph&&!d.addon}).filter(function(d,i,a){return i%Math.max(1,Math.floor(a.length/8))===0}).slice(0,8).map(function(d){return d.n});
+  var h="";
   if(names.length<8)$("#stage").classList.add("hide");
   names.forEach(function(n,i){var d=byName(n); if(!d) return; h+='<div class="rc" data-id="'+d.id+'" style="--i:'+i+'"><img class="rp" alt="" src="'+d.ph+'"><b>'+d.n.replace(/ \(.*\)/,"")+'</b></div>'});
   $("#ring").innerHTML=h;
@@ -830,11 +870,11 @@ grid.addEventListener("click",function(e){
 });
 
 /* ---------- table QR (?table=5) ---------- */
-var TBL=0;
+var TBL=0, HOME=/[?&]m=home\b/i.test(location.search);
 (function(){
-  var m=location.search.match(/[?&]t(?:able)?=(\d+)/i),n=m?+m[1]:0,now=Date.now();
-  if(n>=1&&n<=TABLES){TBL=n;safeSet("tbl:"+SLUG,n+"|"+now)}
-  else{var s=(safeGet("tbl:"+SLUG)||"").split("|");if(+s[0]>=1&&now-(+s[1])<4*36e5)TBL=+s[0]}
+  if(HOME)return;
+  var m=location.search.match(/[?&]t(?:able)?=(\d+)/i),n=m?+m[1]:0;
+  if(n>=1&&n<=TABLES)TBL=n;
   if(TBL){var b=$("#tbadge");b.textContent="📍 You are at Table "+TBL;b.classList.remove("hide")}
 })();
 $$("[data-ig]").forEach(function(a){a.href=INSTA_URL;a.target="_blank";a.rel="noopener"});
@@ -932,6 +972,7 @@ function renderCart(){
   $("#ctable").value=TBL||$("#ctable").value;
   $("#dlvbox").classList.toggle("hide",otype!=="Delivery");
   $("#ctable").style.display=otype==="Dine-in"?"":"none";
+  $("#cpin").classList.toggle("hide",!(S.pinOn&&otype==="Dine-in"));
   renderAdvice();renderRW();renderBill();
 }
 function renderBill(){
@@ -961,21 +1002,15 @@ $("#drawer").addEventListener("click",function(e){
 });
 $("#otype").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;$$("#otype button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");otype=b.dataset.t;renderCart()});
 $("#paymode").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;$$("#paymode button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");paymode=b.dataset.p;renderBill()});
+var sending=false;
 $("#csend").onclick=function(){
-  if(!cart.length)return;
-  if(!WA_NUMBER){toast("Restaurant का WhatsApp नंबर अभी नहीं जुड़ा है");return}
+  if(!cart.length||sending)return;
+  var dine=otype==="Dine-in";
+  if(!dine&&!WA_NUMBER){toast("Restaurant का WhatsApp नंबर अभी नहीं जुड़ा है");return}
   var tb=$("#ctable").value,b=bill(),dl=otype==="Delivery";
-  if(otype==="Dine-in"&&S.geo&&S.lat&&S.lng&&Date.now()-INSIDE>6e5){
-    if(!navigator.geolocation){toast("लोकेशन ज़रूरी है, काउंटर पर ऑर्डर दें");return}
-    toast("लोकेशन जाँच रहे हैं…");
-    navigator.geolocation.getCurrentPosition(function(p){
-      var keep=LOC;LOC={lat:p.coords.latitude,lng:p.coords.longitude};var m=km()*1000;LOC=keep;
-      if(m<=(+S.georadius||100)+Math.min(p.coords.accuracy||0,100)){INSIDE=Date.now();toast("✅ हो गया, ऑर्डर बटन दोबारा दबाएँ")}
-      else toast("टेबल ऑर्डर सिर्फ़ रेस्टोरेंट के अंदर से होगा")
-    },function(){toast("लोकेशन Allow करें या काउंटर पर ऑर्डर दें")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
-    return}
-  if(dl&&+DL.km>0&&S.lat&&S.lng&&!LOC){toast("पहले 📍 लोकेशन बटन दबाएँ");return}
   if(otype==="Dine-in"&&TABLES&&!tb){toast("Pehle apna table number chunein");return}
+  var pin=dine&&S.pinOn?$("#cpin").value.trim():"";
+  if(dine&&S.pinOn&&!/^\d{4}$/.test(pin)){toast("स्टाफ़ से 4 अंकों का कोड लेकर लिखें");return}
   var nm=$("#cname").value.trim(),ph=(dl?$("#dphone").value:$("#cphone").value).trim(),nt=$("#cnote").value.trim(),ad=dl?$("#caddr").value.trim():"";
   if(dl){
     if(!ad){toast("पूरा पता लिखें");return}
@@ -991,10 +1026,22 @@ $("#csend").onclick=function(){
   if(b.rd)m+="\nReward "+b.pct+"%: −"+money(b.rd)+" (verify: "+rwText()+")";
   if(b.fee)m+="\nDelivery: "+money(b.fee);
   m+="\n*TOTAL: "+money(b.total)+"*\nPayment: "+(paymode==="UPI"&&UPI_ID?"UPI (screenshot दिखाएँगे)":dl?"Cash on delivery":"Counter par")+(nt?"\nNotes: "+nt:"");
-  sendKitchen({id:id,type:otype,table:otype==="Dine-in"?+tb||0:0,name:nm.slice(0,60),phone:ph.slice(0,20),addr:(ad+(map?" "+map:"")).slice(0,300),note:nt.slice(0,200),pay:paymode,total:b.total,items:L.slice(0,3000)});
-  openWA(m);
-  $("#dmsg").textContent="Order #"+id+" WhatsApp खुलने पर Send ज़रूर दबाएँ। WhatsApp नहीं खुला तो दोबारा Place Order दबाएँ।";
-  $("#dmain").classList.add("hide");$("#ddone").classList.remove("hide");
+  var O={id:id,type:otype,table:otype==="Dine-in"?+tb||0:0,name:nm.slice(0,60),phone:ph.slice(0,20),addr:(ad+(map?" "+map:"")).slice(0,300),note:nt.slice(0,200),pay:paymode,total:b.total,items:L.slice(0,3000)};
+  if(pin)O.pin=pin;
+  function done(msg){$("#dmsg").textContent=msg;$("#dmain").classList.add("hide");$("#ddone").classList.remove("hide")}
+  $("#dwa").classList.add("hide");
+  if(!dine){
+    openWA(m);sendKitchen(O).catch(function(){});
+    done("Order #"+id+" — WhatsApp खुलने पर Send ज़रूर दबाएँ। होटल के स्वीकार करते ही यहाँ status दिखेगा।");return;
+  }
+  sending=true;var btn=$("#csend");btn.textContent="भेज रहे हैं…";
+  sendKitchen(O).then(function(){
+    done("Order #"+id+" किचन में पहुँच गया। Status इसी पेज पर दिखेगा।");
+  }).catch(function(e){
+    if(pin&&e&&e.code==="permission-denied"){toast("कोड गलत है, स्टाफ़ से पूछें");return}
+    done("Order #"+id+" स्क्रीन तक पहुँचने की पुष्टि नहीं हुई। स्टाफ़ को बताएँ"+(WA_NUMBER?" या WhatsApp पर भेजें।":"।"));
+    if(WA_NUMBER){$("#dwa").classList.remove("hide");$("#dwa").onclick=function(){openWA(m)}}
+  }).then(function(){sending=false;btn.textContent="✅ Place Order"});
 };
 $("#dnew").onclick=function(){cart=[];updateFab();$("#cnote").value="";closeDrawer()};
 document.querySelectorAll("[data-dish]").forEach(function(b){b.addEventListener("click",function(){var d=byName(b.dataset.dish);if(d)addOrOpen(d.id)})});
@@ -1024,24 +1071,32 @@ refreshBadges();
 function addToCart(id,n){addLine(id,n,defOpts(DISHES[id]),[])}
 
 /* ---------- delivery, UPI QR, shop details ---------- */
-var DL=S.delivery||{}, LOC=null, INSIDE=0;
+var BEST={"Mutton Thali":"⭐ Bestseller","Chicken Biryani":"🔥 Popular","Butter Chicken":"🔥 Popular","Paneer Butter Masala":"⭐ Chef's Pick","Litti Chokha":"🌾 Local Favourite","Chole Bhature":"🔥 Popular","Veg Momos (Steamed / Fried)":"🔥 Popular","Cheese Pizza":"🔥 Popular"};
+$$(".card").forEach(function(el){var d=DISHES[+el.dataset.id],p=el.querySelector(".pimg");if(BEST[d.n]&&p)p.insertAdjacentHTML("afterbegin",'<span class="bs">'+BEST[d.n]+'</span>')});
+var DL=S.delivery||{}, LOC=null;
 function km(){if(!LOC||!S.lat||!S.lng)return null;var r=Math.PI/180,a=Math.pow(Math.sin((LOC.lat-S.lat)*r/2),2)+Math.cos(S.lat*r)*Math.cos(LOC.lat*r)*Math.pow(Math.sin((LOC.lng-S.lng)*r/2),2);return 12742*Math.asin(Math.sqrt(a))}
 function far(){var k=km();return k!==null&&+DL.km>0&&k>+DL.km}
 function drawQR(t){var el=$("#upiqr");el.innerHTML="";if(window.QRCode)new QRCode(el,{text:t,width:190,height:190})}
 if(!DL.on)$("#dlvbtn").classList.add("hide");
 $("#dlvinfo").textContent="🛵 "+[DL.km?DL.km+" km तक":"",DL.fee?"charge ₹"+DL.fee:"free delivery",DL.min?"कम से कम ₹"+DL.min:""].filter(Boolean).join(" • ");
-if(new URLSearchParams(location.search).get("m")==="home"){setTimeout(function(){
-  var d=document.querySelector('#otype button[data-t="Dine-in"]'),n=document.querySelector('#otype button[data-t="'+(DL.on?"Delivery":"Takeaway")+'"]');
-  if(n){n.click();if(d)d.style.display="none"}},0)}
 $("#locbtn").onclick=function(){var b=this;if(!navigator.geolocation){toast("लोकेशन नहीं मिल रही");return}b.textContent="लोकेशन ले रहे हैं…";
   navigator.geolocation.getCurrentPosition(function(p){LOC={lat:p.coords.latitude,lng:p.coords.longitude};var k=km();b.textContent="✅ लोकेशन जुड़ गई"+(k!==null?" ("+k.toFixed(1)+" km)":"")},function(){b.textContent="📍 लोकेशन नहीं मिली, पता पूरा लिखें"},{enableHighAccuracy:true,timeout:10000})};
 var opt='<option value="">Select your table</option>';for(var t=1;t<=TABLES;t++)opt+='<option value="'+t+'">Table '+t+'</option>';$("#ctable").innerHTML=opt;
 if(!TABLES)$("#ctable").classList.add("hide");
+if(TBL)$("#ctable").disabled=true;
+/* घर का लिंक, या बिना टेबल वाला लिंक = टेबल ऑर्डर नहीं */
+if(HOME||(TABLES&&!TBL)){
+  $('#otype [data-t="Dine-in"]').classList.add("hide");$('#otype [data-t="Dine-in"]').classList.remove("on");
+  otype=HOME&&DL.on?"Delivery":"Takeaway";$('#otype [data-t="'+otype+'"]').classList.add("on");
+  if(!HOME)$("#tblnote").classList.remove("hide");
+}
 (function(){
   var handle=(INSTA_URL.split("instagram.com/")[1]||"").split(/[\/?]/)[0];
   var T={name:S.name,tagline:S.tagline,eyebrow:S.city,address:S.address,hours:S.hours,phone:S.phone,handle:handle?"@"+handle:S.name};
   $$("[data-t]").forEach(function(el){if(el.tagName!=="BUTTON")el.textContent=T[el.dataset.t]||""});
   document.title=S.name+" – Menu";
+  var w=String(S.name).trim().split(/\s+/);
+  if(w.length>1){var last=w.pop(),first=w.join(" ");$$("h1[data-t=name]").forEach(function(h){h.textContent=first+" ";var e=document.createElement("em");e.textContent=last;h.appendChild(e)});$$(".logo [data-t=name]").forEach(function(h){h.textContent=first+" ";var e=document.createElement("span");e.textContent=last;h.appendChild(e)})}
   if(/^data:image\//.test(S.logo||"")){var lg=$("#rlogo");lg.src=S.logo;lg.classList.remove("hide")}
   $$("[data-tel]").forEach(function(a){if(S.phone)a.href="tel:"+String(S.phone).replace(/[^\d+]/g,"");else a.classList.add("hide")});
   function off(sel){$$(sel).forEach(function(x){x.classList.add("hide")})}
@@ -1144,7 +1199,56 @@ function https(u){u=String(u||"").trim();return /^https:\/\//i.test(u)?u:""}
 function waNum(n){n=String(n||"").replace(/\D/g,"");return n.length===10?"91"+n:n}
 /* डेटा से HTML चिन्ह हटाएँ ताकि कोई पेज में कोड न डाल सके */
 function clean(v){if(typeof v==="string")return /^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>"`]/g,"");if(Array.isArray(v))return v.map(clean);if(v&&typeof v==="object"){var o={};for(var k in v)o[k]=clean(v[k]);return o}return v}
-function sendKitchen(o){try{o.status="new";o.ts=firebase.firestore.FieldValue.serverTimestamp();SHOP.collection("orders").add(o).catch(function(){})}catch(e){}}
+/* ऑर्डर स्क्रीन पर भेजें और उसका status देखते रहें */
+function myOrders(){try{return JSON.parse(localStorage.getItem("my:"+SLUG)||"[]").filter(function(x){return Date.now()-x.t<12*36e5})}catch(e){return []}}
+function sendKitchen(o){
+  try{
+    var ref=SHOP.collection("orders").doc();o.status="new";o.ts=firebase.firestore.FieldValue.serverTimestamp();
+    var p=ref.set(o).then(function(){
+      var L=myOrders();L.push({k:ref.id,no:o.id,t:Date.now()});try{localStorage.setItem("my:"+SLUG,JSON.stringify(L.slice(-10)))}catch(e){}
+      watch(ref.id);
+    });
+    return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error("timeout"))},10000)})]);
+  }catch(e){return Promise.reject(e)}
+}
+var LIVE={},WATCH={};
+function watch(k){
+  if(WATCH[k])return;
+  WATCH[k]=SHOP.collection("orders").doc(k).onSnapshot(function(d){
+    if(!d.exists){delete LIVE[k];return drawStat()}
+    var o=clean(d.data()),was=LIVE[k];LIVE[k]=o;drawStat();
+    if(was&&(was.status!==o.status||was.etaAt!==o.etaAt)){if(navigator.vibrate)navigator.vibrate(200)}
+  },function(){});
+}
+function statText(o){
+  if(o.status==="new")return "⏳ होटल के स्वीकार करने का इंतज़ार";
+  if(o.status==="preparing"){var left=o.etaAt?Math.ceil((o.etaAt-Date.now())/6e4):0;return "👨‍🍳 बन रहा है"+(left>0?" • लगभग "+left+" मिनट":" • बस आने वाला है")}
+  if(o.status==="ready")return o.type==="Delivery"?"🛵 तैयार है, भेजा जा रहा है":o.type==="Takeaway"?"✅ तैयार है, काउंटर से ले लें":"✅ तैयार है, आपकी टेबल पर आ रहा है";
+  if(o.status==="rejected")return "❌ होटल ने यह ऑर्डर नहीं लिया। स्टाफ़ से बात करें।";
+  return "🙏 ऑर्डर पूरा हुआ";
+}
+function drawStat(){
+  var bar=document.getElementById("ostat"),box=document.getElementById("osbox");
+  var L=myOrders().filter(function(x){return LIVE[x.k]}).reverse();
+  if(!L.length){bar.classList.add("hide");box.classList.add("hide");return}
+  var f=L.filter(function(x){return ["served","done","rejected"].indexOf(LIVE[x.k].status)<0})[0]||L[0];
+  bar.classList.remove("hide");bar.textContent="#"+f.no+" • "+statText(LIVE[f.k])+"  ›";
+  var h='<div class="oh"><b>आपके ऑर्डर</b><button type="button" data-oc>×</button></div>';
+  L.forEach(function(x){var o=LIVE[x.k],open=o.status==="new"||o.status==="preparing";
+    var asked=o.ask&&!(o.replied&&o.replied.seconds>=o.ask.seconds);
+    h+='<div class="or"><b>#'+x.no+" • ₹"+(+o.total||0)+"</b><span>"+statText(o)+"</span>"+(open?'<button type="button" data-ask="'+x.k+'"'+(asked?" disabled":"")+'>'+(asked?"पूछ लिया, जवाब आ रहा है…":"कितना टाइम लगेगा?")+"</button>":"")+"</div>"});
+  box.innerHTML=h;
+}
+function startStatus(){
+  var bar=document.getElementById("ostat"),box=document.getElementById("osbox");
+  bar.onclick=function(){box.classList.toggle("hide")};
+  box.onclick=function(e){
+    if(e.target.closest("[data-oc]"))return box.classList.add("hide");
+    var b=e.target.closest("[data-ask]");if(!b)return;b.disabled=true;
+    SHOP.collection("orders").doc(b.dataset.ask).update({ask:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){b.disabled=false});
+  };
+  myOrders().forEach(function(x){watch(x.k)});setInterval(drawStat,30000);
+}
 (function(){
   if(!SLUG)return say("कृपया रेस्टोरेंट का QR कोड स्कैन करें।");
   if(typeof firebase==="undefined")return say("इंटरनेट जाँचें और पेज दोबारा खोलें।");
@@ -1156,7 +1260,7 @@ function sendKitchen(o){try{o.status="new";o.ts=firebase.firestore.FieldValue.se
     var R=clean(r[0].data()),M=clean(r[1].data());
     if(R.active===false)return say("यह मेन्यू अभी बंद है।");
     if(!M.items||!M.items.length)return say("मेन्यू जल्द आ रहा है।");
-    var Q=new URLSearchParams(location.search);boot(R,M);applyTheme(Q.get("d")||R.design,Q.has("c")?Q.get("c"):R.color);document.getElementById("loader").remove();
+    boot(R,M);document.getElementById("loader").remove();startStatus();
   }).catch(function(e){console.error(e);say("मेन्यू नहीं खुल पाया। पेज दोबारा खोलें।")});
 })();
 </script>
