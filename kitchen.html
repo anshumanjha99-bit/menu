@@ -25,12 +25,16 @@ button{font-weight:800;cursor:pointer;background:#3a312b;color:#fff}
 small{color:#bdb0a4}a{color:#7dd3fc}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .askt{background:#eab308;color:#221a00;border-radius:8px;padding:8px;font-weight:800;margin-top:8px}
+#print{display:none}
+@media print{body{background:#fff;color:#000;padding:0}#app,#msg{display:none!important}#print{display:block;width:72mm;font:12px/1.4 monospace}#print h3{text-align:center;font-size:15px}#print .c{text-align:center}#print hr{border:0;border-top:1px dashed #000;margin:5px 0}#print pre{white-space:pre-wrap;word-break:break-word;font:inherit}@page{margin:3mm}}
+#bills{margin-top:16px}#bills .o{max-width:520px}
 #msg{background:#7f1d1d;padding:10px;border-radius:10px;margin-bottom:10px}
 </style>
 </head>
 <body>
 <div id="msg" class="hide"></div>
 <div id="app" class="box">खुल रहा है…</div>
+<div id="print"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -74,11 +78,11 @@ function pick(u){
 }
 function open(s){
   stop();slug=s;
-  app('<header><h1 id="t">🔔 किचन स्क्रीन</h1><div class="row" style="margin:0"><button class="y" id="bell">🔔 घंटी चालू करें</button><button id="pin">कोड: बंद</button><button id="out">Logout</button></div></header><div id="cols"></div>');
+  app('<header><h1 id="t">🔔 किचन स्क्रीन</h1><div class="row" style="margin:0"><button class="y" id="bell">🔔 घंटी चालू करें</button><button id="pin">कोड: बंद</button><button id="out">Logout</button></div></header><div id="cols"></div><div id="bills"></div>');
   $("#bell").onclick=enable;$("#pin").onclick=togglePin;$("#out").onclick=function(){auth.signOut()};
   unsubs.push(doc().onSnapshot(function(d){R=d.data()||{};$("#t").textContent="🔔 "+(R.name||s);drawPin()},fail));
   unsubs.push(doc().collection("private").doc("pin").onSnapshot(function(d){pinCode=d.exists?d.data().code:"";drawPin()},function(){}));
-  unsubs.push(doc().collection("orders").orderBy("ts","desc").limit(60).onSnapshot(function(q){
+  unsubs.push(doc().collection("orders").orderBy("ts","desc").limit(150).onSnapshot(function(q){
     orders=[];q.forEach(function(d){var o=d.data();o.k=d.id;orders.push(o)});
     announce();draw();
   },fail));
@@ -111,9 +115,11 @@ function asking(o){return live(o)&&o.status!=="ready"&&o.ask&&!(o.replied&&o.rep
 function announce(){
   var hit=false;
   orders.forEach(function(o){
-    if(!live(o))return;
+    if(!live(o)&&!(o.claim&&!o.paid))return;
     var n=o.k+":new",a=o.ask?o.k+":ask"+o.ask.seconds:null;
     if(o.status==="new"&&!seen[n]){seen[n]=1;if(!first){hit=true;say(where(o)+" से नया ऑर्डर")}}
+    var c=o.k+":claim";
+    if(o.claim&&!o.paid&&!seen[c]){seen[c]=1;if(!first){hit=true;say(where(o)+" का पेमेंट चेक करें")}}
     if(a&&asking(o)&&!seen[a]){seen[a]=1;if(!first){hit=true;say(where(o)+" पूछ रहे हैं, कितना टाइम लगेगा")}}
   });
   first=false;if(hit)ring();
@@ -127,7 +133,7 @@ function times(o,label){return '<div class="row">'+label+[5,10,15,20,30].map(fun
 function card(o){
   var cls=o.status==="new"?" new":asking(o)?" ask":"";
   var map=String(o.addr||"").match(/https:\/\/maps\.google\.com\/\?q=[-\d.,]+/);
-  var h='<div class="o'+cls+'"><div class="w">'+esc(where(o))+'</div><small>#'+esc(o.id)+" • ₹"+esc(o.total)+" • "+esc(o.pay==="UPI"?"UPI (पेमेंट जाँचें)":"नकद")+" • "+Math.floor(age(o))+' मिनट पहले</small><div class="it">'+esc(o.items)+'</div>';
+  var h='<div class="o'+cls+'"><div class="w">'+esc(where(o))+'</div><small>#'+esc(o.id)+" • ₹"+esc(o.total)+" • "+esc(o.paid?"Paid":o.pay==="UPI"?"UPI (payment check karein)":"Payment baaki")+" • "+Math.floor(age(o))+' मिनट पहले</small><div class="it">'+esc(o.items)+'</div>';
   if(o.note)h+='<div>📝 '+esc(o.note)+'</div>';
   if(o.name||o.phone)h+='<div>'+esc(o.name||"")+(o.phone?' <a href="tel:'+esc(String(o.phone).replace(/[^\d+]/g,""))+'">📞 '+esc(o.phone)+'</a>':"")+'</div>';
   if(o.addr)h+='<div>'+esc(String(o.addr).replace(map?map[0]:"",""))+(map?' <a target="_blank" rel="noopener" href="'+esc(map[0])+'">📍 नक्शा</a>':"")+'</div>';
@@ -141,11 +147,45 @@ function card(o){
 }
 function draw(){
   var L=orders.filter(live).reverse();
-  $("#cols").innerHTML=[["new","🆕 नया ऑर्डर"],["preparing","👨‍🍳 बन रहा है"],["ready","✅ तैयार"]].map(function(c){
+  $("#cols").innerHTML=[["new","🆕 New Order"],["preparing","👨‍🍳 Preparing"],["ready","✅ Ready"]].map(function(c){
     var a=L.filter(function(o){return o.status===c[0]});
     return '<section><h2>'+c[1]+" ("+a.length+')</h2>'+(a.map(card).join("")||"<small>खाली</small>")+'</section>';
   }).join("");
+  drawBills();
 }
+/* ---------- bill ---------- */
+var GROUPS={};
+function billable(o){return age(o)<18*60&&["new","rejected"].indexOf(o.status)<0}
+function drawBills(){
+  GROUPS={};var paid={},today=0,n=0;
+  orders.slice().reverse().forEach(function(o){
+    if(!billable(o))return;
+    var key=o.type==="Dine-in"&&o.table?"T"+o.table:o.k;
+    if(o.paid){key="P"+(o.bill||o.k);(paid[key]=paid[key]||[]).push(o);if(o.ts&&o.ts.toDate&&o.ts.toDate().toDateString()===new Date().toDateString()){today+=+o.total||0;n++}}
+    else (GROUPS[key]=GROUPS[key]||[]).push(o);
+  });
+  function box(key,L,done){
+    var sum=0,claim=false;L.forEach(function(o){sum+=+o.total||0;if(o.claim)claim=true});
+    return '<div class="o'+(claim&&!done?" ask":"")+'"><div class="w">'+esc(where(L[0]))+" • ₹"+sum+'</div><small>'+L.map(function(o){return "#"+esc(o.id)}).join(", ")+'</small>'+(claim&&!done?'<div class="askt">💳 Customer ne "I have paid" dabaya hai. Apne UPI app me check karein.</div>':"")+'<div class="row"><button data-print="'+key+'">🖨️ Print Bill</button>'+(done?"":'<button class="g" data-paid="'+key+'">✅ Payment Received</button>')+'</div></div>';
+  }
+  for(var k in paid)GROUPS[k]=paid[k];
+  var open=Object.keys(GROUPS).filter(function(k){return !paid[k]});
+  $("#bills").innerHTML='<h2>🧾 Bills (baaki: '+open.length+')</h2>'+(open.map(function(k){return box(k,GROUPS[k])}).join("")||"<small>खाली</small>")+
+    '<h2 style="margin-top:14px">Aaj ki payment: ₹'+today+" ("+n+' order)</h2><details><summary>Paid bills</summary>'+Object.keys(paid).reverse().map(function(k){return box(k,paid[k],true)}).join("")+'</details>';
+}
+function printBill(L){
+  var sum=0,items=0,lines=[];
+  L.forEach(function(o){sum+=+o.total||0;String(o.items).split("\n").forEach(function(l){var m=l.match(/– ₹([\d.]+)$/);if(m)items+=+m[1];lines.push(l.replace(/^\d+\) /,""))})});
+  var diff=Math.round((sum-items)*100)/100;
+  $("#print").innerHTML='<h3>'+esc(R.name)+'</h3><div class="c">'+esc(R.address||"")+(R.phone?"<br>Ph: "+esc(R.phone):"")+(R.gstin?"<br>GSTIN: "+esc(R.gstin):"")+'</div><hr><div>'+esc(where(L[0]))+" • "+new Date().toLocaleString("en-IN")+'<br>'+L.map(function(o){return "#"+esc(o.id)}).join(", ")+'</div><hr><pre>'+esc(lines.join("\n"))+'</pre><hr>'+(diff?'<div>'+(diff>0?"Delivery / other: ₹"+diff:"Discount: −₹"+(-diff))+'</div>':"")+'<b>TOTAL: ₹'+sum+'</b><div>'+(L[0].paid?"PAID":"")+'</div><hr><div class="c">'+esc(R.billNote||"Thank you! Visit again.")+'</div>';
+  window.print();
+}
+document.addEventListener("click",function(e){
+  var p=e.target.closest("[data-print]");if(p)return printBill(GROUPS[p.dataset.print]);
+  var d=e.target.closest("[data-paid]");if(!d)return;
+  var L=GROUPS[d.dataset.paid];if(!confirm("Payment mil gaya? "+where(L[0])))return;
+  var id=L[0].k;L.forEach(function(o){doc().collection("orders").doc(o.k).update({paid:true,bill:id}).catch(fail)});
+});
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-k]");if(!b)return;
   var o=orders.filter(function(x){return x.k===b.dataset.k})[0];if(!o)return;

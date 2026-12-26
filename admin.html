@@ -127,7 +127,8 @@ function render(){
   stopOrders();({shop:shopTab,menu:menuTab,orders:ordersTab,qr:qrTab,client:clientTab})[tab]();setDirty(dirty);
 }
 
-var F=[["design","डिज़ाइन","design"],["color","होटल का रंग (सिर्फ़ सादे डिज़ाइन में)","color"],["name","रेस्टोरेंट का नाम"],["tagline","टैगलाइन"],["city","शहर / किस तरह का खाना"],["address","पता"],["hours","खुलने का समय"],["phone","कॉल वाला नंबर","tel"],["whatsapp","WhatsApp नंबर (ऑर्डर यहीं आएगा)","tel"],["upi","UPI ID (खाली = सिर्फ़ counter/cash)"],["upiName","UPI पर नाम"],["instagram","Instagram का पूरा लिंक (https://…)"],["facebook","Facebook का पूरा लिंक (https://…)"],["maps","Google Maps / rating का लिंक (https://…)"],["tables","कितनी टेबल","number"],["banner","ऊपर दिखने वाली सूचना (जैसे: आज ऑफ़र)"],
+var DESIGNS=[["royal","Royal 3D"],["simple","Simple Teal"],["blackgold","Black & Gold"],["cafe","Cafe Brown"],["spicy","Red Spicy"],["fresh","Green Fresh"],["fastfood","Fast Food"],["ocean","Ocean Blue"],["sweet","Sweet Pink"],["royalpurple","Royal Purple"],["mithila","Mithila"],["midnight","Midnight"],["minimal","Minimal"]];
+var F=[["design","डिज़ाइन","design"],["color","अपना रंग (Royal 3D छोड़कर)","color"],["font","अक्षर (font)","font"],["name","रेस्टोरेंट का नाम"],["tagline","टैगलाइन"],["city","शहर / किस तरह का खाना"],["address","पता"],["hours","खुलने का समय"],["phone","कॉल वाला नंबर","tel"],["whatsapp","WhatsApp नंबर (ऑर्डर यहीं आएगा)","tel"],["upi","UPI ID (खाली = सिर्फ़ counter/cash)"],["upiName","UPI पर नाम"],["instagram","Instagram का पूरा लिंक (https://…)"],["facebook","Facebook का पूरा लिंक (https://…)"],["maps","Google Maps / rating का लिंक (https://…)"],["tables","कितनी टेबल","number"],["gstin","GSTIN (bill पर छपेगा, न हो तो खाली)"],["billNote","Bill के नीचे की लाइन"],["banner","ऊपर दिखने वाली सूचना (जैसे: आज ऑफ़र)"],
  ["delivery.on","Home delivery चालू","check"],["delivery.km","Delivery कितने km तक","number"],["delivery.fee","Delivery charge ₹","number"],["delivery.min","Delivery के लिए कम से कम ऑर्डर ₹","number"],["lat","दुकान की latitude","number"],["lng","दुकान की longitude","number"],
  ["offer.pct","ऑफ़र में कितने % छूट (0 = बंद)","number"],["offer.min","ऑफ़र के लिए कम से कम बिल ₹","number"],
  ["rw.cap","Reward की अधिकतम छूट % (0 = reward बंद)","number"],["rw.insta","Instagram follow पर %","number"],["rw.google","Google rating पर %","number"],["rw.min","Reward के लिए कम से कम बिल ₹","number"]];
@@ -136,15 +137,42 @@ function set(o,p,v){var k=p.split("."),l=k.pop();k.forEach(function(x){o=o[x]=o[
 function shopTab(){
   var h='<div class="box"><label>Logo</label><div class="row">'+(R.logo?'<img class="ph" src="'+esc(R.logo)+'">':'<span class="ph">🍽️</span>')+'<input type="file" accept="image/*" id="logo" class="f"></div>';
   F.forEach(function(f){var v=get(R,f[0]);
-    if(f[2]==="design"){h+='<label>'+f[1]+'</label><select data-f="design"><option value="royal">Royal 3D (गहरा)</option><option value="simple"'+(v==="simple"?" selected":"")+'>सादा Professional</option></select>';return}
+    if(f[2]==="design"){h+='<label>'+f[1]+'</label><select data-f="design">'+DESIGNS.map(function(d){return '<option value="'+d[0]+'"'+(v===d[0]?" selected":"")+'>'+d[1]+'</option>'}).join("")+'</select><p style="margin-top:6px"><small>देखकर चुनें: </small>'+DESIGNS.map(function(d){return '<a target="_blank" href="index.html?r='+slug+(d[0]==="royal"?"":"&theme="+d[0])+'&m=home">'+d[1]+'</a>'}).join(" • ")+'</p>';return}
+    if(f[2]==="font"){h+='<label>'+f[1]+'</label><select data-f="font">'+["","Poppins","Nunito","Baloo 2","Playfair Display","Cormorant Garamond","DM Serif Display","Rozha One"].map(function(x){return '<option value="'+x+'"'+((v||"")===x?" selected":"")+'>'+(x||"डिज़ाइन वाला")+'</option>'}).join("")+'</select>';return}
     if(f[2]==="color")v=v||"#0f766e";
     h+=f[2]==="check"?'<label><input type="checkbox" data-f="'+f[0]+'"'+(v?" checked":"")+'>'+f[1]+'</label>':'<label>'+f[1]+'</label><input data-f="'+f[0]+'" type="'+(f[2]||"text")+'" step="any" value="'+esc(v||"")+'">'});
   h+='<label>ऑफ़र वाली डिश</label><select id="offd"><option value="">कोई नहीं</option>'+M.items.map(function(i){return '<option'+(i.n===(R.offer||{}).dish?" selected":"")+'>'+esc(i.n)+'</option>'}).join("")+'</select><p style="margin-top:12px"><button class="g" id="here">📍 मैं अभी दुकान पर हूँ, लोकेशन भरें</button></p></div>';
+  h+='<div class="box"><h2>होटल फ़ाइल</h2><p><small>Claude से बनी या किसी होटल से निकाली गई फ़ाइल यहाँ डालें। इस होटल का मेन्यू, फ़ोटो और डिज़ाइन बदल जाएगा। निकाली गई फ़ाइल में होटल का नाम, नंबर, UPI और पता नहीं होता।</small></p><p style="margin:8px 0"><button class="g" id="exp">⬇️ इस होटल की फ़ाइल निकालें</button></p>'+(isAdmin?'<label>⬆️ फ़ाइल डालें (.json)</label><input type="file" id="imp" accept=".json,application/json">':'')+'</div>';
   $("#body").innerHTML=h;
+  $("#exp").onclick=exportPack;if(isAdmin)$("#imp").onchange=function(){importPack(this.files[0])};
   $$("[data-f]").forEach(function(i){i.oninput=i.onchange=function(){set(R,i.dataset.f,i.type==="checkbox"?i.checked:i.type==="number"?+i.value||0:i.value.trim());setDirty(true)}});
   $("#offd").onchange=function(){set(R,"offer.dish",this.value);setDirty(true)};
   $("#logo").onchange=function(){shrink(this.files[0],220,function(d){R.logo=d;setDirty(true);shopTab()})};
   $("#here").onclick=function(){navigator.geolocation.getCurrentPosition(function(p){R.lat=+p.coords.latitude.toFixed(6);R.lng=+p.coords.longitude.toFixed(6);setDirty(true);shopTab();toast("लोकेशन भर गई, सेव करें")},function(){toast("लोकेशन नहीं मिली")},{enableHighAccuracy:true})};
+}
+var PACK=["design","color","font","css","name","tagline","city","address","hours","phone","whatsapp","upi","upiName","instagram","facebook","maps","tables","banner","gstin","billNote","delivery","lat","lng","offer","rw","logo"];
+function exportPack(){
+  /* निजी जानकारी दूसरे होटल में न जाए, इसलिए निकाली गई फ़ाइल में नहीं रखते */
+  var skip=["name","address","phone","whatsapp","upi","upiName","instagram","facebook","maps","lat","lng","gstin","logo"];
+  var st={};PACK.forEach(function(k){if(R[k]!==undefined&&skip.indexOf(k)<0)st[k]=R[k]});
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({pack:1,settings:st,cats:M.cats,items:M.items,photos:photos})],{type:"application/json"}));a.download=slug+"-hotel.json";a.click();
+}
+function importPack(file){
+  if(!file)return;var rd=new FileReader();
+  rd.onload=function(){
+    var P;try{P=JSON.parse(rd.result)}catch(e){return toast("यह फ़ाइल सही नहीं है")}
+    if(!P||P.pack!==1)return toast("यह होटल फ़ाइल नहीं है");
+    if(!confirm((P.settings&&P.settings.name||"फ़ाइल")+" को '"+R.name+"' पर डालें? पुराना मेन्यू बदल जाएगा।"))return;
+    toast("फ़ाइल चढ़ रही है…");
+    var st={};PACK.forEach(function(k){if(P.settings&&P.settings[k]!==undefined)st[k]=P.settings[k]});
+    var items=P.items&&P.items.length?P.items:null, ph=P.photos||{}, ref=doc();
+    if(items)items.forEach(function(i){if(ph[i.id])i.phv=Date.now()});
+    Promise.all(Object.keys(ph).map(function(k){return /^data:image\//.test(ph[k])?ref.collection("photos").doc(k).set({d:ph[k]}):null}))
+    .then(function(){if(items)return ref.collection("menu").doc("data").set({cats:P.cats||M.cats,items:items})})
+    .then(function(){return ref.set(st,{merge:true})})
+    .then(function(){toast("हो गया, फ़ाइल live है");open(slug)}).catch(fail);
+  };
+  rd.readAsText(file);
 }
 function shrink(file,max,done){
   if(!file)return;var im=new Image(),u=URL.createObjectURL(file);
